@@ -2,7 +2,8 @@ annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
 argon2-cffi==25.1.0
-argon2-cffi-bindings==26.2.0
+# 25.1.0 provides prebuilt wheels for both Apple Silicon and Intel Macs.
+argon2-cffi-bindings==25.1.0
 certifi==2026.11.20
 cffi==2.1.1
 click==8.5.1

@@ -1,7 +1,7 @@
 from io import BytesIO
 
 from fastapi import HTTPException, UploadFile
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 20_000_000
@@ -16,12 +16,9 @@ def clean_photo(upload: UploadFile):
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, "The photo exceeds 5 MiB.")
     try:
-        with Image.open(BytesIO(raw), formats=list(IMAGE_FORMATS.values())) as source:
-            if (
-                source.format != expected_format
-                or source.width * source.height > MAX_PIXELS
-            ):
-                raise ValueError("Unexpected file format or dimensions")
+        with Image.open(BytesIO(raw), formats=[expected_format]) as source:
+            if source.width * source.height > MAX_PIXELS:
+                raise ValueError("Photo dimensions are too large")
             if getattr(source, "is_animated", False):
                 raise ValueError("Animated images are unsupported")
             clean = ImageOps.exif_transpose(source).convert("RGB")
@@ -31,7 +28,6 @@ def clean_photo(upload: UploadFile):
                 clean.save(output, "JPEG", quality=85)
                 return output.getvalue()
     except (
-        UnidentifiedImageError,
         OSError,
         Image.DecompressionBombError,
         SyntaxError,

@@ -220,11 +220,6 @@ class PhotoSelection extends AsyncNotifier<Uint8List?> {
     _previous = result.value ?? _previous;
     state = AsyncData(_previous);
   }
-
-  void reset() {
-    _previous = null;
-    state = const AsyncData(null);
-  }
 }
 
 final inventoryCategoryProvider =

@@ -1,6 +1,6 @@
 import os
 import sqlite3
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -69,21 +69,13 @@ def utc_text(value=None):
 
 @contextmanager
 def connection(settings, *, write=False):
-    db = sqlite3.connect(settings.database, timeout=5.0, isolation_level=None)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
-    try:
+    db = sqlite3.connect(settings.database, isolation_level=None)
+    with closing(db), db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
         if write:
             db.execute("BEGIN IMMEDIATE")
         yield db
-        if write:
-            db.commit()
-    except Exception:
-        if write:
-            db.rollback()
-        raise
-    finally:
-        db.close()
 
 
 def initialize(settings):

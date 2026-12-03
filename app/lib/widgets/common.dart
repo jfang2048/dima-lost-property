@@ -7,7 +7,6 @@ import '../repositories/cases_api.dart';
 const wideLayout = 600.0;
 
 String messageFor(Object error) => switch (error) {
-  ApiException(status: 401) => error.message,
   ApiException(:final message) => message,
   FormatException(:final message) => message,
   _ => 'Something went wrong. Try again.',
@@ -75,12 +74,8 @@ class FormPane extends StatelessWidget {
 String? requiredField(String? value) =>
     (value ?? '').trim().isEmpty ? 'Required' : null;
 
-InputDecoration formField(String label, {String? helperText}) =>
-    InputDecoration(
-      labelText: label,
-      helperText: helperText,
-      border: const OutlineInputBorder(),
-    );
+InputDecoration formField(String label) =>
+    InputDecoration(labelText: label, border: const OutlineInputBorder());
 
 String localTime(BuildContext context, DateTime date) {
   final local = date.toLocal();

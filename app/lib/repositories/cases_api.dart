@@ -8,10 +8,9 @@ import 'package:http_parser/http_parser.dart';
 import '../models/records.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, [this.status]);
+  const ApiException(this.message);
 
   final String message;
-  final int? status;
 
   @override
   String toString() => message;
@@ -51,7 +50,6 @@ class CasesApi {
             (result.statusCode == 422
                 ? 'Check the form inputs.'
                 : 'The server could not complete the request.'),
-        result.statusCode,
       );
     } on TimeoutException {
       throw const ApiException(
