@@ -1,0 +1,223 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dima_lost_property/main.dart';
+import 'package:dima_lost_property/providers/case_state.dart';
+import 'package:dima_lost_property/repositories/cases_api.dart';
+import 'package:dima_lost_property/repositories/local_preferences.dart';
+import 'package:dima_lost_property/repositories/photos.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
+
+class MemoryPreferences extends LocalPreferences {
+  String category = '';
+
+  @override
+  Future<String> readInventoryCategory() async => category;
+
+  @override
+  Future<void> saveInventoryCategory(String category) async =>
+      this.category = category;
+}
+
+class PhotoPass extends PhotoRepository {
+  PhotoPass() : super(ImagePicker());
+
+  final requests = <ImageSource>[];
+
+  @override
+  Future<Uint8List?> choose(ImageSource source) async {
+    requests.add(source);
+    if (source == ImageSource.camera) {
+      throw const FormatException(
+        'Photo access is unavailable. Check your device permissions or choose another source.',
+      );
+    }
+    return null;
+  }
+}
+
+const report = {
+  'id': 'case-001',
+  'category': 'bag',
+  'description': 'Green backpack',
+  'journey_id': 'demo-01',
+  'occurred_at': '2026-01-03T14:00:00Z',
+  'status': 'ready_for_return',
+  'collection_instructions': 'Collect at Milano Centrale.',
+};
+
+Future<void> mount(
+  WidgetTester tester,
+  String role, {
+  Future<http.Response> Function(http.Request)? journeys,
+  PhotoRepository? photos,
+  LocalPreferences? preferences,
+}) async {
+  final api = CasesApi(
+    MockClient((request) async {
+      final Object body;
+      switch (request.url.path) {
+        case '/auth/login':
+          body = {
+            'token': 'token-$role',
+            'user': {'email': '$role@example.test', 'role': role},
+          };
+        case '/auth/logout':
+          return http.Response('', 204);
+        case '/journeys':
+          if (journeys != null) return journeys(request);
+          body = [
+            {
+              'id': 'demo-01',
+              'name': 'Milano Centrale to Como',
+              'stations': ['Milano Centrale', 'Como'],
+            },
+          ];
+        case '/storage-locations':
+          body = ['Milano Centrale office'];
+        case '/reports':
+          body = [report];
+        case '/reports/case-001':
+          body = report;
+        case '/items':
+        case '/reports/case-001/matches':
+          body = [];
+        default:
+          return http.Response('{"detail":"Unexpected request"}', 404);
+      }
+      return http.Response(jsonEncode(body), 200);
+    }),
+    Uri.parse('https://test.invalid'),
+  );
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        apiProvider.overrideWithValue(api),
+        preferencesRepositoryProvider.overrideWithValue(
+          preferences ?? MemoryPreferences(),
+        ),
+        if (photos != null) photoRepositoryProvider.overrideWithValue(photos),
+      ],
+      child: const LostPropertyApp(),
+    ),
+  );
+  await tester.enterText(find.byKey(const Key('email')), '$role@example.test');
+  await tester.enterText(find.byKey(const Key('password')), 'fixture');
+  await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('passenger uses phone navigation and validates required fields', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await mount(tester, 'passenger');
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.text('Inventory'), findsNothing);
+    final submit = find.widgetWithText(FilledButton, 'Submit report');
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Required'), findsNWidgets(4));
+    await tester.tap(find.text('My cases'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Green backpack'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ready for collection'), findsOneWidget);
+    expect(find.text('Collect at Milano Centrale.'), findsOneWidget);
+    expect(find.text('Candidate matches'), findsNothing);
+  });
+
+  testWidgets('operator uses rail and split case detail on tablet', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await mount(tester, 'operator');
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('Choose a case'), findsOneWidget);
+    expect(find.text('Report loss'), findsNothing);
+    await tester.tap(find.text('Green backpack'));
+    await tester.pumpAndSettle();
+    expect(find.text('Green backpack'), findsNWidgets(2));
+    expect(find.text('No suggested matches'), findsOneWidget);
+  });
+
+  testWidgets('journey loading, failure and retry render through provider', (
+    tester,
+  ) async {
+    final first = Completer<http.Response>();
+    var requests = 0;
+    await mount(
+      tester,
+      'passenger',
+      journeys: (_) async {
+        requests++;
+        if (requests == 1) return first.future;
+        return http.Response(
+          '[{"id":"demo-01","name":"Milano to Como","stations":[]}]',
+          200,
+        );
+      },
+    );
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    first.complete(http.Response('{"detail":"Temporarily unavailable"}', 503));
+    await tester.pumpAndSettle();
+    expect(find.text('Temporarily unavailable'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit report'), findsOneWidget);
+    expect(requests, 2);
+  });
+
+  testWidgets(
+    'staff requests picker on demand and handles denial and cancellation',
+    (tester) async {
+      final photos = PhotoPass();
+      await mount(tester, 'staff', photos: photos);
+      await tester.pumpAndSettle();
+      expect(photos.requests, isEmpty);
+      final camera = find.text('Use camera');
+      await tester.ensureVisible(camera);
+      await tester.pumpAndSettle();
+      await tester.tap(camera);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Photo access is unavailable'),
+        findsOneWidget,
+      );
+      final gallery = find.text('Choose photo');
+      await tester.ensureVisible(gallery);
+      await tester.pumpAndSettle();
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(photos.requests, [ImageSource.camera, ImageSource.gallery]);
+      expect(find.textContaining('Photo access is unavailable'), findsNothing);
+      expect(find.bySemanticsLabel('Selected item photo'), findsNothing);
+      final save = find.text('Save item');
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Add a photo of the recovered item.'), findsOneWidget);
+    },
+  );
+}
