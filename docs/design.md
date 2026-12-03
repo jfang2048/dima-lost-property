@@ -1,0 +1,87 @@
+# Design
+
+This Politecnico di Milano DIMA prototype connects passenger loss reports to staff records of recovered items. An operator checks ownership and records the physical return. The development dataset uses synthetic people, journeys, storage locations and photos. The prototype assumes staff can identify an applicable journey and record where they stored the item. Trenord’s current process, digitisation, remaining needs and approval for real data remain to be confirmed with the project contact.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    W[Flutter widgets] --> P[Riverpod notifiers]
+    P --> R[Repositories]
+    R --> J[Local preference JSON]
+    R --> C[Camera and gallery]
+    R --> I[Dart photo isolate]
+    R --> H[FastAPI HTTP API]
+    H --> S[(SQLite)]
+    H --> F[Private photo directory]
+    H --> E[Resend email API]
+```
+
+Widgets handle form input and navigation. Riverpod holds shared session and remote state with explicit loading, success and error states. The repositories perform HTTP, device access and settings persistence. Immutable client models encode requests and parse response data. The server validates every action and remains the source of truth for cases, candidate matches, authorisation and notifications. It uses parameterised SQLite queries and a separate private filesystem directory for photos.
+
+Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. The camera or gallery opens in response to a staff action. Native Dart image resizing and compression run in a worker isolate. The worker applies image orientation, fits within 1,200 pixels on the longest side and encodes a fresh JPEG. Picker calls, UI and asynchronous network requests remain on the main isolate. This boundary lets the app render progress while the worker performs CPU-bound image processing.
+
+## Access and data
+
+| Role | Server access |
+| --- | --- |
+| Passenger | Submit reports and read own case status and collection instructions. |
+| Staff | Register recovered items and search and view inventory and private photos. |
+| Operator | Search cases and inventory, view private case details and photos, review matches, manage returns and retry notifications. |
+
+A user record carries the role and salted password hash. The server issues opaque, expiring bearer tokens and stores their hashes. The client keeps its token in memory and signs in again after restart. Logout revokes the token. The app stores the inventory category preference in its local `preferences.json`. Drafts and sign-in state live in memory for the active process. Report responses for passengers omit private distinguishing details, inventory and verification notes. Item photo routes check the same server-side roles as inventory. Uploads are bounded and decoded, re-encoded to remove metadata, and saved under server-generated paths. All timestamps include a timezone and are normalised before comparison.
+
+`LostReport` binds a passenger to the reported item, a fixture journey, time and private information. `FoundItem` binds a registration to staff, a journey, time, storage and photo. `Match` relates one report and one item, with a unique pair constraint. SQLite foreign keys preserve those relations. A separate notification record keeps delivery state and attempt counts out of the case lifecycle.
+
+## HTTP interface
+
+| Routes | Use |
+| --- | --- |
+| `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` | Start, inspect and revoke a session. |
+| `GET /journeys`, `GET /storage-locations` | Read authorised fixture choices. |
+| `GET /reports`, `POST /reports`, `GET /reports/{id}` | Read case lists and details or submit a passenger report. |
+| `GET /items`, `POST /items`, `GET /items/{id}`, `GET /items/{id}/photo` | Search inventory, submit a photo and item as multipart form data, and access private details. |
+| `GET /reports/{id}/matches`, `POST /reports/{id}/matches`, `POST /matches/{id}/actions` | List or add candidates and advance the return workflow. |
+
+Authenticated requests carry a bearer token. Responses include role-filtered JSON or an authorised JPEG. Errors use a JSON `detail` field. Authentication failures return `401`, inaccessible resources return `403` or `404`, invalid input returns `422` and invalid state transitions return `409`. A public `/health` endpoint supports local startup checks. FastAPI exposes the generated contract at `/docs`.
+
+## Case and match lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open: Passenger reports loss
+    Open --> Verifying: Operator selects candidate
+    Verifying --> Open: Operator rejects candidate
+    Verifying --> ReadyForReturn: Operator verifies ownership
+    ReadyForReturn --> Closed: Operator confirms handover
+    Closed --> [*]
+```
+
+A ranked suggestion leaves the report open. The operator contacts the passenger, compares distinguishing details and checks the physical item before verification. A rejected pair stays rejected. Verifying a match reserves the item in the same transaction, records collection instructions and exposes them to the passenger. The close action confirms the physical handover and moves both case and item to a final state. The server rejects invalid transitions and guards against two active returns for the same item or report.
+
+## Suggestion ranking
+
+A report and a recovered item are eligible when they share the category and fixture journey and their timestamps differ by at most the configured window. The default window is 72 hours, with the boundary included. Eligible stored items are ranked using a score out of 100.
+
+```text
+round(40 + 35 × (1 − elapsedHours / windowHours) + 25 × keywordJaccard)
+```
+
+Keyword Jaccard uses the public descriptions. It is the number of shared normalised keywords divided by the number of distinct keywords across the two descriptions. Empty descriptions supply no text similarity. Ties use the item ID in ascending order. The operator can search inventory and manually add a plausible candidate when the automatic filter yields none.
+
+## Notifications and retention
+
+A contact notification and a collection notification expose the minimum passenger-facing information. Resend is the external delivery adapter. Notification outcomes are visible to the operator and failed sends can be retried. One record per match and event supplies a stable Resend idempotency key. A timeout can leave the outcome uncertain. Retries use the same key during Resend’s 24-hour deduplication window. The API stops retries from 23 hours and 59 minutes after the first attempt. Reconcile any uncertain outcome with the provider before contacting the passenger again. Case state is committed independently of delivery. Use the local demo mode for synthetic accounts and a controlled inbox for live delivery. Real processing requires an approved sender, destination and retention arrangement. Closed case data and associated photos become eligible for controlled deletion after 30 days under the prototype policy.
+
+## Course traceability
+
+| Source | Implementation evidence |
+| --- | --- |
+| Introduction, pp. 6–9, 20, 34–35 | A client-server app, role-based screens, native photo worker, adaptive navigation, external email adapter and documented test campaign. |
+| TreNord, pp. 11–14 | Loss reporting, staff find with photo, suggested matches, operator verification and return, private passenger case tracking. The live script covers the complete sequence. |
+| Flutter, architecture and Riverpod sections | Immutable models and the separation between widgets, shared state and repositories. |
+| Labs 1–3 | Material widgets, local form state, navigation and asynchronous HTTP feedback. |
+| Lab 4 | Narrow and wide layouts at the 600-logical-pixel threshold. |
+| Lab 5 | Four layers, persistent preferences, action-triggered photo access and overrideable repositories. |
+
+[Testing evidence](testing.md) · [Live demonstration](demo.md)
