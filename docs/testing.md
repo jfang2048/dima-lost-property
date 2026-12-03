@@ -12,45 +12,30 @@
 
 ## Reproduction
 
-Use the [local setup](../README.md) to start the API and seed synthetic users. Run the server suite from the repository root and Flutter checks from `app/`.
+Run from the repository root. Start an Android emulator before the integration command.
 
 ```bash
-python -m pytest --cov=server --cov-report= server/tests
-python -m coverage report --omit='*/tests/*'
-cd app
-flutter analyze
-flutter test
-flutter test --coverage
+./dima test
+./dima integration
 ```
 
-For the Android integration test, start the API with a fresh seed and simulated email so existing local records stay out of the run. In a server terminal at the repository root, activate the virtual environment and run:
-
-```bash
-export DIMA_DATA_DIR="$(mktemp -d)"
-export DIMA_EMAIL_MODE=simulated
-python -m server.seed
-python -m uvicorn server.main:app --host 127.0.0.1 --port 8000
-```
-
-In another terminal, with an Android emulator running:
-
-```bash
-cd app
-flutter test integration_test/return_journey_test.dart -d emulator-5554 \
-  --dart-define=API_BASE_URL=http://10.0.2.2:8000
-```
+`./dima test backend` runs only the Python suite. `./dima test app` runs Flutter analysis and the host suite. The integration command starts an isolated local API with synthetic accounts and simulated email. Pass a device ID when several emulators are running. [Setup instructions](../README.md)
 
 For the walkthrough on two Android devices, follow the [live demo script](demo.md). The reference emulator profiles are API 36 Pixel phone and Pixel Tablet. Landscape and portrait checks exercise the width-based switch between a navigation bar and a navigation rail.
 
 ## Backend results
 
-On Python 3.14.4, all 18 tests passed. The recorded coverage run measured 92% line coverage for server code, with 502 of 544 statements exercised. The tests cover time boundaries and ranking, distinct sessions and report privacy, private photo access and metadata removal, rejection and manual pairing, competing reservations, closure, delivery failure and retry, and retention. Ruff, Python compilation and dependency checks passed. Pytest reported an upstream Starlette warning about its `httpx` test client.
+On Python 3.14.4, all 18 tests passed. The recorded coverage run measured 92% line coverage for server code, with 494 of 537 statements exercised. The tests cover time boundaries and ranking, distinct sessions and report privacy, private photo access and metadata removal, rejection and manual pairing, competing reservations, closure, delivery failure and retry, and retention. Ruff, Python compilation and dependency checks passed. Pytest reported an upstream Starlette warning about its `httpx` test client.
 
 A separate Uvicorn process started from a clean Python virtual environment with the pinned requirements. A real HTTP smoke test returned `200` from `/health`, signed a passenger in, loaded journey fixtures, rejected passenger inventory access with `403` and confirmed a revoked token returned `401`.
 
 ## Flutter results
 
-On Flutter 3.47.6 and Dart 3.13.5, `flutter analyze` completed with no issues. Both `flutter test` and `flutter test --coverage` passed all seven tests. Flutter reported 49.5% line coverage (499 of 1,009 tracked lines). The tests exercise role navigation, wide list/detail behavior, required fields, loading and retry, photo picker cancellation and permission failure, time-zone serialization and image resizing and validation.
+On Flutter 3.47.6 and Dart 3.13.5, `flutter analyze` completed with no issues. Both `flutter test` and `flutter test --coverage` passed all seven tests. Flutter reported 49.5% line coverage (497 of 1,004 tracked lines). The tests exercise role navigation, wide list/detail behavior, required fields, loading and retry, photo picker cancellation and permission failure, time-zone serialization and image resizing and validation.
+
+## Launcher and macOS checks
+
+`./dima setup`, both test suites and `./dima integration` ran on Linux. The integration used a custom port and stopped its temporary API when it finished. `./dima demo` uploaded the sample photo and launched the Android app on the emulator. Quitting with `q` stopped the API and removed its temporary dataset. The Python 3.14 lockfile resolved as binary wheels on both Apple Silicon and Intel for macOS 14. Running the Flutter workflow on a Mac remains a separate check.
 
 ## Native integration result
 

@@ -4,17 +4,16 @@ Use the [short presentation](presentation.pptx) to introduce the problem and des
 
 ## Rehearsal setup
 
-1. Start a newly seeded local data directory and run the API as shown in the [README](../README.md). Keep `DIMA_EMAIL_MODE=simulated` for repeatable rehearsals.
-2. Run the same Flutter app on a phone emulator and a tablet emulator. Both should point to `http://10.0.2.2:8000` for the local API. Use distinct sessions so the passenger stays signed in while you switch between staff and operator on the second device. On one emulator, use the same sequence with sign-outs between roles.
-3. Put the [synthetic backpack photo](demo-backpack.jpg) on the staff device. From the repository root, replace `STAFF_DEVICE_ID` with that device's serial from `adb devices`.
+Start one Android emulator and run `./dima demo` from the repository root. The command starts the API with a fresh case database and simulated email, copies the synthetic photo to Photos and launches the app. Switch accounts using **Sign out**.
 
-   ```bash
-   adb -s STAFF_DEVICE_ID push docs/demo-backpack.jpg /sdcard/Download/dima-demo-backpack.jpg
-   adb -s STAFF_DEVICE_ID shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/dima-demo-backpack.jpg
-   ```
+For a second emulator, keep the first demo session running and launch `./dima app SECOND_DEVICE_ID` in another terminal. If staff uses the second device, copy the photo to it:
 
-   Open the Downloads folder in the photo chooser if the image is absent from Recents. The image is fictional and was created with OpenAI ImageGen.
-4. Sign in with the seeded accounts below. Each uses the demo password `DemoPass2026!`. Use the default synthetic accounts with simulated email.
+```bash
+adb -s SECOND_DEVICE_ID push docs/demo-backpack.jpg /sdcard/Download/dima-demo-backpack.jpg
+adb -s SECOND_DEVICE_ID shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/dima-demo-backpack.jpg
+```
+
+Open Downloads in the photo chooser if the photo is absent from Recents. The image is fictional and was created with OpenAI ImageGen. Every default account uses the password `DemoPass2026!`. [Setup and troubleshooting](../README.md)
 
 | Device | Role | Account |
 | --- | --- | --- |

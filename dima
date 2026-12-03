@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+python=.venv/bin/python
+port=${DIMA_PORT:-8000}
+host_url="http://127.0.0.1:$port"
+android_url="http://10.0.2.2:$port"
+
+setup_backend() {
+  "${PYTHON:-python3}" -m venv .venv
+  "$python" -m pip install -q -r server/requirements.txt
+  cp server/requirements.txt .venv/dima-requirements.txt
+}
+
+venv_ready() {
+  if [[ ! -x "$python" ]] || ! cmp -s server/requirements.txt .venv/dima-requirements.txt; then
+    setup_backend
+  fi
+}
+
+test_backend() {
+  venv_ready
+  "$python" -m pytest --cov=server --cov-report= server/tests
+  "$python" -m coverage report --omit='*/tests/*'
+}
+
+test_app() (
+  cd app
+  flutter analyze
+  flutter test --coverage
+)
+
+cleanup() {
+  if [[ -n ${server_pid:-} ]]; then
+    kill "$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
+  fi
+  rm -rf -- "$DIMA_DATA_DIR"
+}
+
+start_temporary_server() {
+  if curl -sS -o /dev/null --max-time 1 "$host_url/health" 2>/dev/null; then
+    echo "Port $port is in use. Set DIMA_PORT to a free port." >&2
+    exit 1
+  fi
+  export DIMA_DATA_DIR
+  DIMA_DATA_DIR=$(mktemp -d "${TMPDIR:-/tmp}/dima.XXXXXXXX")
+  export DIMA_EMAIL_MODE=simulated
+  unset DIMA_DEMO_PASSENGER_EMAIL
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  "$python" -m server.seed
+  "$python" -m uvicorn server.main:app --host 127.0.0.1 --port "$port" &
+  server_pid=$!
+  for ((attempt=0; attempt<30; attempt++)); do
+    kill -0 "$server_pid" 2>/dev/null || break
+    if curl -fsS --max-time 1 "$host_url/health" >/dev/null 2>&1; then return; fi
+    sleep 1
+  done
+  echo "The API failed to start on port $port." >&2
+  exit 1
+}
+
+emulator_id() {
+  if [[ -n ${1:-} ]]; then printf '%s\n' "$1"; else adb -e get-serialno; fi
+}
+
+case ${1:-help} in
+  setup)
+    setup_backend
+    (cd app && flutter pub get)
+    ;;
+  test)
+    case ${2:-all} in
+      all) test_backend; test_app ;;
+      backend) test_backend ;;
+      app) test_app ;;
+      *) echo 'Usage: ./dima test [backend|app]' >&2; exit 2 ;;
+    esac
+    ;;
+  server)
+    venv_ready
+    "$python" -m server.seed
+    exec "$python" -m uvicorn server.main:app --host 127.0.0.1 --port "$port"
+    ;;
+  app|demo|integration)
+    device=$(emulator_id "${2:-}")
+    if [[ $1 != app ]]; then
+      venv_ready
+      start_temporary_server
+    fi
+    if [[ $1 == demo ]]; then
+      photo=/sdcard/Pictures/dima-demo-backpack.jpg
+      adb -s "$device" shell mkdir -p /sdcard/Pictures
+      adb -s "$device" push docs/demo-backpack.jpg "$photo"
+      adb -s "$device" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$photo"
+    fi
+    if [[ $1 == integration ]]; then
+      (cd app && flutter test integration_test/return_journey_test.dart -d "$device" --dart-define="API_BASE_URL=$android_url")
+    else
+      if [[ $1 == app ]]; then android_url=${API_BASE_URL:-$android_url}; fi
+      (cd app && flutter run -d "$device" --dart-define="API_BASE_URL=$android_url")
+    fi
+    ;;
+  help|-h|--help)
+    echo 'Usage: ./dima {setup|test [backend|app]|demo [device-id]|integration [device-id]|server|app [device-id]}'
+    ;;
+  *)
+    echo 'Unknown command. Run ./dima help.' >&2
+    exit 2
+    ;;
+esac
