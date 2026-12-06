@@ -28,6 +28,58 @@ CREATE TABLE IF NOT EXISTS lost_reports (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS case_events (
+    id INTEGER PRIMARY KEY,
+    report_id TEXT NOT NULL REFERENCES lost_reports(id) ON DELETE CASCADE,
+    event TEXT NOT NULL CHECK (event IN ('reported', 'reviewing', 'reopened', 'ready', 'closed')),
+    occurred_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS case_events_by_report ON case_events (report_id);
+
+CREATE TRIGGER IF NOT EXISTS case_event_on_report
+AFTER INSERT ON lost_reports
+BEGIN
+    INSERT INTO case_events (report_id, event, occurred_at)
+    VALUES (NEW.id, 'reported', NEW.created_at);
+END;
+
+CREATE TRIGGER IF NOT EXISTS case_event_on_status_change
+AFTER UPDATE OF status ON lost_reports WHEN OLD.status <> NEW.status
+BEGIN
+    INSERT INTO case_events (report_id, event, occurred_at)
+    VALUES (
+        NEW.id,
+        CASE NEW.status
+            WHEN 'open' THEN 'reopened'
+            WHEN 'verifying' THEN 'reviewing'
+            WHEN 'ready_for_return' THEN 'ready'
+            WHEN 'closed' THEN 'closed'
+        END,
+        NEW.updated_at
+    );
+END;
+
+-- Historical databases have the time of submission and the latest state only.
+BEGIN IMMEDIATE;
+INSERT INTO case_events (report_id, event, occurred_at)
+SELECT id, 'reported', created_at FROM lost_reports
+WHERE NOT EXISTS (SELECT 1 FROM case_events WHERE report_id = lost_reports.id);
+
+INSERT INTO case_events (report_id, event, occurred_at)
+SELECT id,
+    CASE status
+        WHEN 'verifying' THEN 'reviewing'
+        WHEN 'ready_for_return' THEN 'ready'
+        WHEN 'closed' THEN 'closed'
+    END,
+    updated_at
+FROM lost_reports
+WHERE status <> 'open' AND NOT EXISTS (
+    SELECT 1 FROM case_events WHERE report_id = lost_reports.id AND event <> 'reported'
+);
+COMMIT;
+
 CREATE TABLE IF NOT EXISTS found_items (
     id TEXT PRIMARY KEY,
     staff_id TEXT NOT NULL REFERENCES users(id),

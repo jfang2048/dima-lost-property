@@ -44,6 +44,7 @@ from .models import (
 )
 from .notifications import configured_email, deliver
 from .photos import clean_photo
+from .timeline import case_timeline
 from .workflow import change_status, lookup_match, match_view
 
 Authenticated = Annotated[dict, Depends(current_user)]
@@ -182,10 +183,13 @@ def create_app(settings=None, email=None):
     @app.get("/reports/{report_id}")
     def report_detail(report_id: str, user: ReportReader):
         with connection(app.state.settings) as db:
-            return report_view(
+            db.execute("BEGIN")
+            result = report_view(
                 readable_report(db, report_id, user),
                 internal=user["role"] == "operator",
             )
+            result["timeline"] = case_timeline(db, report_id)
+            return result
 
     @app.get("/items")
     def inventory(

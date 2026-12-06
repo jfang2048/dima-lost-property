@@ -7,10 +7,11 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from server.cleanup import cleanup
-from server.db import Settings, connection, utc_text
+from server.db import Settings, connection, initialize, utc_text
 from server.main import create_app
 from server.notifications import deliver
 from server.seed import DEMO_ACCOUNTS, DEMO_PASSWORD, seed
+from server.timeline import case_timeline
 
 REPORT = {
     "category": "bag",
@@ -256,6 +257,77 @@ def test_rejection_retains_other_suggestions_and_rejected_pair(client, actors):
         ).json()
         assert restored["id"] == leading["id"] and restored["status"] == "rejected"
     assert action(client, actors, backup, "select").status_code == 200
+
+
+def test_case_timeline_is_a_private_passenger_status_history(client, actors):
+    report = make_report(client, actors["passenger"])
+    path = f"/reports/{report['id']}"
+    initial = client.get(path, headers=actors["passenger"]).json()
+    assert initial["timeline"] == [
+        {"event": "reported", "occurred_at": report["created_at"]}
+    ]
+    _, first = item_and_candidate(client, actors, report)
+    _, second = item_and_candidate(client, actors, report, description="Blue sack")
+    assert action(client, actors, first, "select").is_success
+    assert action(
+        client, actors, first, "reject", verification_note="Wrong item"
+    ).is_success
+    assert action(client, actors, first, "select").status_code == 409
+    assert action(client, actors, second, "select").is_success
+    assert action(client, actors, second, "verify", **VERIFY).is_success
+    assert action(client, actors, second, "close").is_success
+    assert action(client, actors, second, "close").status_code == 409
+
+    owner = client.get(path, headers=actors["passenger"]).json()
+    history = owner["timeline"]
+    assert [entry["event"] for entry in history] == [
+        "reported",
+        "reviewing",
+        "reopened",
+        "reviewing",
+        "ready",
+        "closed",
+    ]
+    assert all(set(entry) == {"event", "occurred_at"} for entry in history)
+    assert all(
+        datetime.fromisoformat(entry["occurred_at"]).utcoffset() == timedelta(0)
+        for entry in history
+    )
+    assert history[-1]["occurred_at"] == owner["updated_at"]
+    assert client.get(path, headers=actors["operator"]).json()["timeline"] == history
+    assert client.get(path, headers=actors["passenger2"]).status_code == 404
+    assert client.get(path, headers=actors["staff"]).status_code == 403
+
+
+def test_initialize_backfills_only_known_legacy_timestamps(client, actors, settings):
+    open_report = make_report(client, actors["passenger"])
+    ready_report = make_report(client, actors["passenger"])
+    latest = utc_text(datetime.now(UTC) + timedelta(hours=1))
+    with connection(settings, write=True) as db:
+        db.execute("DROP TRIGGER case_event_on_report")
+        db.execute("DROP TRIGGER case_event_on_status_change")
+        db.execute("DROP TABLE case_events")
+        db.execute("UPDATE lost_reports SET updated_at = ?", (latest,))
+        db.execute(
+            "UPDATE lost_reports SET status = 'ready_for_return' WHERE id = ?",
+            (ready_report["id"],),
+        )
+
+    initialize(settings)
+    initialize(settings)
+    with connection(settings, write=True) as db:
+        assert case_timeline(db, open_report["id"]) == [
+            {"event": "reported", "occurred_at": open_report["created_at"]}
+        ]
+        db.execute(
+            "UPDATE lost_reports SET status = 'closed', updated_at = ? WHERE id = ?",
+            (latest, ready_report["id"]),
+        )
+        assert case_timeline(db, ready_report["id"]) == [
+            {"event": "reported", "occurred_at": ready_report["created_at"]},
+            {"event": "ready", "occurred_at": latest},
+            {"event": "closed", "occurred_at": latest},
+        ]
 
 
 def test_staff_item_first_and_manual_candidate(client, actors):

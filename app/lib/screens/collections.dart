@@ -374,6 +374,25 @@ class ReportDetail extends ConsumerWidget {
           ),
           if (report.collectionInstructions case final instructions?)
             RecordDetail(label: 'Collection instructions', value: instructions),
+          if (!operator && report.timeline.isNotEmpty) ...[
+            const Divider(height: 24),
+            Text(
+              'Case history',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            for (final entry in report.timeline)
+              RecordDetail(
+                label: switch (entry.event) {
+                  'reported' => 'Loss reported',
+                  'reviewing' => 'Ownership review started',
+                  'reopened' => 'Case reopened',
+                  'ready' => 'Ready for collection',
+                  'closed' => 'Case closed',
+                  _ => entry.event,
+                },
+                value: localTime(context, entry.occurredAt),
+              ),
+          ],
           if (operator) ...[
             if (report.passengerEmail case final email?)
               RecordDetail(label: 'Passenger email', value: email),

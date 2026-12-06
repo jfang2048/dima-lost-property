@@ -52,6 +52,15 @@ class Journey {
   final List<String> stations;
 }
 
+class CaseEvent {
+  CaseEvent.fromJson(Json json)
+    : event = json['event'] as String,
+      occurredAt = DateTime.parse(json['occurred_at'] as String);
+
+  final String event;
+  final DateTime occurredAt;
+}
+
 class LostReport {
   LostReport.fromJson(Json json)
     : id = json['id'] as String,
@@ -62,7 +71,12 @@ class LostReport {
       occurredAt = DateTime.parse(json['occurred_at'] as String),
       status = json['status'] as String,
       collectionInstructions = json['collection_instructions'] as String?,
-      passengerEmail = json['passenger_email'] as String?;
+      passengerEmail = json['passenger_email'] as String?,
+      timeline = List.unmodifiable(
+        (json['timeline'] as List? ?? const []).map(
+          (entry) => CaseEvent.fromJson(entry as Json),
+        ),
+      );
 
   final String id;
   final String category;
@@ -73,6 +87,7 @@ class LostReport {
   final String status;
   final String? collectionInstructions;
   final String? passengerEmail;
+  final List<CaseEvent> timeline;
 }
 
 class LossDraft {

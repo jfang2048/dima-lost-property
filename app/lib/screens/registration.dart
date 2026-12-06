@@ -186,7 +186,7 @@ class _RegistrationState extends ConsumerState<Registration> {
                         hintText: widget.staff
                             ? 'For example, coach 3, overhead rack'
                             : 'For example, a patch sewn inside the bag',
-                        helperText: widget.staff ? null : 'Used by staff to verify ownership. Leave out passwords and PINs.',
+                        helperText: widget.staff ? null : 'Used to verify ownership. Leave out passwords and PINs.',
                         helperMaxLines: 2,
                       ),
                   minLines: widget.staff ? 1 : 2,

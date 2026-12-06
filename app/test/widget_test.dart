@@ -84,7 +84,13 @@ Future<void> mount(
         case '/reports':
           body = [report];
         case '/reports/case-001':
-          body = report;
+          body = {
+            ...report,
+            'timeline': [
+              {'event': 'reported', 'occurred_at': '2026-01-03T14:10:00Z'},
+              {'event': 'ready', 'occurred_at': '2026-01-03T15:00:00Z'},
+            ],
+          };
         case '/items':
         case '/reports/case-001/matches':
           body = [];
@@ -136,9 +142,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Green backpack'));
     await tester.pumpAndSettle();
-    expect(find.text('Ready for collection'), findsOneWidget);
+    expect(find.text('Ready for collection'), findsWidgets);
     expect(find.text('Collect at Milano Centrale.'), findsOneWidget);
     expect(find.text('Candidate matches'), findsNothing);
+    final history = find.text('Case history');
+    await tester.scrollUntilVisible(history, 100);
+    expect(history, findsOneWidget);
+    expect(find.text('Loss reported'), findsOneWidget);
   });
 
   testWidgets('operator uses rail and split case detail on tablet', (
