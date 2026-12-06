@@ -52,6 +52,19 @@ class Journey {
   final List<String> stations;
 }
 
+class TransitSource {
+  TransitSource.fromJson(Json json)
+    : status = json['status'] as String,
+      serviceEnd = json['service_end'] as String?,
+      journeyIds = List.unmodifiable(
+        (json['journey_ids'] as List).cast<String>(),
+      );
+
+  final String status;
+  final String? serviceEnd;
+  final List<String> journeyIds;
+}
+
 class CaseEvent {
   CaseEvent.fromJson(Json json)
     : event = json['event'] as String,

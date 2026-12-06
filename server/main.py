@@ -18,7 +18,6 @@ from pydantic import ValidationError
 
 from .auth import Credentials, current_user, require_roles, sign_in, token_hash
 from .db import (
-    JOURNEYS,
     STORAGE_LOCATIONS,
     Settings,
     connection,
@@ -45,6 +44,7 @@ from .models import (
 from .notifications import configured_email, deliver
 from .photos import clean_photo
 from .timeline import case_timeline
+from .transit import catalog, router as transit_router
 from .workflow import change_status, lookup_match, match_view
 
 Authenticated = Annotated[dict, Depends(current_user)]
@@ -59,9 +59,9 @@ REPORT_SELECT = """SELECT lost_reports.*, users.email AS passenger_email
 FROM lost_reports JOIN users ON users.id = lost_reports.passenger_id"""
 
 
-def check_journey(journey_id):
-    if all(journey["id"] != journey_id for journey in JOURNEYS):
-        raise HTTPException(422, "Choose one of the demo journeys.")
+def check_journey(settings, journey_id):
+    if all(journey["id"] != journey_id for journey in catalog(settings)):
+        raise HTTPException(422, "Choose one of the listed journeys.")
 
 
 def lookup_item(db, item_id):
@@ -95,6 +95,7 @@ def create_app(settings=None, email=None):
         yield
 
     app = FastAPI(title="DIMA Lost Property", lifespan=lifespan)
+    app.include_router(transit_router)
 
     @app.middleware("http")
     async def api_headers(request, next_handler):
@@ -131,7 +132,7 @@ def create_app(settings=None, email=None):
 
     @app.get("/journeys")
     def journeys(_user: Authenticated):
-        return JOURNEYS
+        return catalog(app.state.settings)
 
     @app.get("/storage-locations")
     def storage_locations(_user: InventoryReader):
@@ -156,7 +157,7 @@ def create_app(settings=None, email=None):
 
     @app.post("/reports", status_code=201)
     def create_report(payload: LostReportInput, user: Passenger):
-        check_journey(payload.journey_id)
+        check_journey(app.state.settings, payload.journey_id)
         now = utc_text()
         report_id = new_id()
         with connection(app.state.settings, write=True) as db:
@@ -229,7 +230,7 @@ def create_app(settings=None, email=None):
             )
         except ValidationError as exc:
             raise HTTPException(422, validation_message(exc)) from None
-        check_journey(payload.journey_id)
+        check_journey(app.state.settings, payload.journey_id)
         if payload.storage_location not in STORAGE_LOCATIONS:
             raise HTTPException(422, "Choose one of the demo storage locations.")
         data = clean_photo(photo)

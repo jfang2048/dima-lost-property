@@ -39,6 +39,10 @@ For a USB Android phone, run `adb reverse tcp:8000 tcp:8000` and use `API_BASE_U
 
 All four local demo accounts use `DemoPass2026!`. Seed them only in a local synthetic environment. Default data live under `data/`, which Git ignores. The demo mode records simulated email outcomes locally. [Live demo script](docs/demo.md)
 
+## Public rail data
+
+Run `./dima transit refresh` to download the official Trenord GTFS Schedule feed and update the local S3 and R17 choices. Check the snapshot with `./dima transit status`. Start `./dima demo` or `./dima web` after refreshing to include those choices. The timetable is a scheduled reference with a service end date. [Data and attribution](docs/data-sources.md)
+
 See the [test campaign](docs/testing.md) for measured results and evidence gaps.
 
 ## Live email
@@ -78,4 +82,4 @@ docs/      Design, results, demo script, synthetic photo and presentation
 AGENTS.md  Project implementation brief
 ```
 
-[Design and course traceability](docs/design.md) · [Test campaign](docs/testing.md) · [Demo script](docs/demo.md)
+[Design and course traceability](docs/design.md) · [Test campaign](docs/testing.md) · [Demo script](docs/demo.md) · [Product research](docs/product-research.md)

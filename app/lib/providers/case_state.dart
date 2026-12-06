@@ -82,6 +82,11 @@ final journeysProvider = FutureProvider.autoDispose<List<Journey>>(
   retry: (_, _) => null,
 );
 
+final transitSourceProvider = FutureProvider.autoDispose<TransitSource>(
+  (ref) => ref.watch(apiProvider).transitSource(_token(ref)),
+  retry: (_, _) => null,
+);
+
 final storageLocationsProvider = FutureProvider.autoDispose<List<String>>(
   (ref) => ref.watch(apiProvider).storageLocations(_token(ref)),
   retry: (_, _) => null,

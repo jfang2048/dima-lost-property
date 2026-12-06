@@ -78,7 +78,18 @@ Future<void> mount(
               'name': 'Milano Centrale to Como',
               'stations': ['Milano Centrale', 'Como'],
             },
+            {
+              'id': 'trenord-s3',
+              'name': 'S3 · Saronno to Milano',
+              'stations': ['Saronno', 'Milano Cadorna'],
+            },
           ];
+        case '/transit/source':
+          body = {
+            'status': 'expired',
+            'service_end': '2026-12-12',
+            'journey_ids': ['trenord-s3'],
+          };
         case '/storage-locations':
           body = ['Milano Centrale office'];
         case '/reports':
@@ -97,7 +108,7 @@ Future<void> mount(
         default:
           return http.Response('{"detail":"Unexpected request"}', 404);
       }
-      return http.Response(jsonEncode(body), 200);
+      return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
     }),
     Uri.parse('https://test.invalid'),
   );
@@ -168,6 +179,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Green backpack'), findsNWidgets(2));
     expect(find.text('No suggested matches'), findsOneWidget);
+  });
+
+  testWidgets('scheduled journeys show when their source has expired', (
+    tester,
+  ) async {
+    await mount(tester, 'passenger');
+    await tester.pumpAndSettle();
+    final journey = find.byKey(const Key('journey'));
+    await tester.ensureVisible(journey);
+    await tester.pumpAndSettle();
+    await tester.tap(journey);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('S3 · Saronno to Milano').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Archived Trenord schedule · through 2026-12-12'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('journey loading, failure and retry render through provider', (

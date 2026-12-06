@@ -6,6 +6,7 @@ python=.venv/bin/python
 port=${DIMA_PORT:-8000}
 host_url="http://127.0.0.1:$port"
 android_url="http://10.0.2.2:$port"
+transit_snapshot="${DIMA_DATA_DIR:-$PWD/data}/transit.json"
 
 setup_backend() {
   "${PYTHON:-python3}" -m venv .venv
@@ -51,6 +52,7 @@ start_temporary_server() {
   trap cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
+  if [[ -f ${1:-} ]]; then cp "$1" "$DIMA_DATA_DIR/transit.json"; fi
   "$python" -m server.seed
   "$python" -m uvicorn server.main:app --host 127.0.0.1 --port "$port" &
   server_pid=$!
@@ -85,11 +87,15 @@ case ${1:-help} in
     "$python" -m server.seed
     exec "$python" -m uvicorn server.main:app --host 127.0.0.1 --port "$port"
     ;;
+  transit)
+    venv_ready
+    exec "$python" -m server.transit "${2:-status}"
+    ;;
   web)
     venv_ready
     (cd app && flutter build web --debug --base-href /preview/ --no-web-resources-cdn)
     export DIMA_PREVIEW_DIR="$PWD/app/build/web"
-    start_temporary_server
+    start_temporary_server "$transit_snapshot"
     echo "Open $host_url/preview/ (Ctrl+C to stop)"
     wait "$server_pid"
     ;;
@@ -97,7 +103,9 @@ case ${1:-help} in
     device=$(emulator_id "${2:-}")
     if [[ $1 != app ]]; then
       venv_ready
-      start_temporary_server
+      if [[ $1 == demo ]]; then start_temporary_server "$transit_snapshot"
+      else start_temporary_server
+      fi
     fi
     if [[ $1 == demo ]]; then
       photo=/sdcard/Pictures/dima-demo-backpack.jpg
@@ -113,7 +121,7 @@ case ${1:-help} in
     fi
     ;;
   help|-h|--help)
-    echo 'Usage: ./dima {setup|test [backend|app]|demo [device-id]|integration [device-id]|web|server|app [device-id]}'
+    echo 'Usage: ./dima {setup|test [backend|app]|demo [device-id]|integration [device-id]|web|transit [refresh|status]|server|app [device-id]}'
     ;;
   *)
     echo 'Unknown command. Run ./dima help.' >&2

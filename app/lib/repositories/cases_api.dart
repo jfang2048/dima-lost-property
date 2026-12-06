@@ -101,6 +101,9 @@ class CasesApi {
           .map((item) => Journey.fromJson(item as Json))
           .toList(growable: false);
 
+  Future<TransitSource> transitSource(String token) async =>
+      TransitSource.fromJson((await _get('/transit/source', token)) as Json);
+
   Future<List<String>> storageLocations(String token) async =>
       (await _get('/storage-locations', token) as List).cast<String>();
 
