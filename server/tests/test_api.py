@@ -132,7 +132,10 @@ def test_authentication_roles_expiry_and_logout(client, actors, settings):
     assert signed_in.json()["role"] == "staff"
     assert set(signed_in.json()) == {"id", "email", "role"}
     assert len(client.get("/journeys", headers=actors["passenger"]).json()) == 3
-    assert len(client.get("/storage-locations", headers=actors["staff"]).json()) == 3
+    locations = client.get("/storage-locations", headers=actors["staff"]).json()
+    assert "Milano Cadorna My Link Point" in locations
+    assert "Milano Porta Garibaldi My Link Point" in locations
+    assert "Milano Centrale office" in locations
     collision = client.post("/reports", headers=actors["staff"], json=REPORT)
     assert collision.status_code == 403
     assert upload(client, actors["operator"]).status_code == 403

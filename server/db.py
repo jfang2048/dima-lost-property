@@ -27,6 +27,8 @@ JOURNEYS = (
 )
 
 STORAGE_LOCATIONS = (
+    "Milano Cadorna My Link Point",
+    "Milano Porta Garibaldi My Link Point",
     "Milano Centrale office",
     "Como S. Giovanni office",
     "Saronno depot",

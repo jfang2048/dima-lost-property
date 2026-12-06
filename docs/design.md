@@ -73,6 +73,10 @@ Keyword Jaccard uses the public descriptions. It is the number of shared normali
 
 Case creation and status changes append timestamped events in the same SQLite transaction. The details endpoint shows the owner and operators only the event type and time. The passenger's history follows submission, review, reopening, readiness and closure. An older database supplies its recorded submission and latest non-open state without filling in intermediate events.
 
+## Public rail reference
+
+`./dima transit refresh` converts the official static GTFS archive into a small local JSON catalog outside request handling. The existing journey selector can use that snapshot offline. Labels remain at line level. Dates describe the feed's published schedule range. [Data and attribution](data-sources.md)
+
 ## Notifications and retention
 
 A contact notification and a collection notification expose the minimum passenger-facing information. Resend is the external delivery adapter. Notification outcomes are visible to the operator and failed sends can be retried. One record per match and event supplies a stable Resend idempotency key. A timeout can leave the outcome uncertain. Retries use the same key during Resend’s 24-hour deduplication window. The API stops retries from 23 hours and 59 minutes after the first attempt. Reconcile any uncertain outcome with the provider before contacting the passenger again. Case state is committed independently of delivery. Use the local demo mode for synthetic accounts and a controlled inbox for live delivery. Real processing requires an approved sender, destination and retention arrangement. Closed case data and associated photos become eligible for controlled deletion after 30 days under the prototype policy.

@@ -31,9 +31,11 @@ Use yesterday's date for the report and find. Select **Milano Centrale → Como 
 | Item found | On the tablet, open **Record item**. Enter `Charcoal backpack, orange zipper pull`, **16:18**, `Coach 2, window seat` and **Milano Centrale office**. Use **Choose photo** to attach the demo photo and select **Save item**. | Open **Inventory**, enter `backpack` in **Search inventory** and select **Search**. Open the stored record and photo as staff. |
 | Suggested match | Use **Sign out** on the tablet and sign in as operator. Open the report from **Cases**. Expand the backpack under **Candidate matches**, choose **Contact passenger**, then **Send update**. | The matching journey and close times make this a candidate. The case moves to **Verifying ownership**. Expand the candidate to show **Contact email** and its status. |
 | Verification | Give a fictional passenger response that identifies the blue star. Select **Verify ownership**. Enter `Passenger identified the blue star in the inner pocket` under **Private verification note** and `Collect at the Milano Centrale office, 09:00–17:00` under **Collection instructions**. Select **Save verification**. | On the phone, open **Case details** and use **Refresh status**. Show **Ready for collection** and the collection instructions. |
-| Closure | On the tablet, select **Confirm return** after acting out the handover and confirm with **Close case**. Use **Refresh status** on the phone. | The case shows **Closed**. The report remains visible to its owner. |
+| Closure | On the tablet, select **Confirm return** after acting out the handover and confirm with **Close case**. Use **Refresh status** on the phone. | The case shows **Closed**. In **Case history**, show the report, review, collection and closure milestones. |
 
 Rotate the tablet in **Cases** to show the navigation rail and list/detail layout. On the phone, show bottom navigation in portrait. After choosing a photo, look for preparation progress. Use a larger synthetic image for a responsiveness check if the fixture processes too quickly to observe. Image preparation runs on a Dart isolate after the picker returns.
+
+To show where the public journey choices come from, run `./dima transit refresh` before starting the demo. Select S3 or R17 on the report form and show the schedule date. Use the original synthetic journey for the scripted return workflow. [Data sources and attribution](data-sources.md)
 
 ## Negative case and delivery evidence
 

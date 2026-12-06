@@ -23,3 +23,8 @@ The snapshot can be inspected with a plain text editor or a JSON tool. `GET /tra
 On 7 December 2026 the official archive downloaded and parsed successfully. The selected published service span was 26 July to 12 December 2026. S3 had 13 stops and R17 had 15 stops in their representative patterns. The archive SHA-256 was `b4296f145b42ccb35c26085470ff4b3fd5dffe533251c0aab312312a73820ad6`. These values describe that refresh and can change with the next archive. [Official archive](https://www.dati.lombardia.it/download/3z4k-mxz9/application/zip)
 
 A future real-time integration requires confirmed access and redistribution terms for Trenord's E015 GTFS real-time feed. The local prototype uses the independently downloaded public static archive. [E015 catalog entry](https://www.e015.regione.lombardia.it/site/api-detail?id=347)
+
+
+## Collection points
+
+The storage selector includes the two My Link Points named in Trenord's public guidance, at Milano Cadorna and Milano Porta Garibaldi. The original demonstration storage names remain available for the synthetic walkthrough and existing records. The operator writes case-specific collection instructions after verifying ownership. Check the operator's published instructions for a real loss. [Official lost-property guidance](https://www.trenord.it/en/assistance/services/lost-property/)

@@ -181,6 +181,9 @@ void main() {
       expect(find.text('Closed'), findsWidgets);
       await makeVisible(tester, find.text(instructions));
       expect(find.text(instructions), findsOneWidget);
+      await makeVisible(tester, find.text('Case closed'));
+      expect(find.text('Case closed'), findsOneWidget);
+      expect(find.text('Case history'), findsOneWidget);
       expect(find.text(privateDetails), findsNothing);
       expect(find.text(verificationNote), findsNothing);
       expect(find.text('Candidate matches'), findsNothing);

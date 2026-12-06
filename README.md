@@ -45,6 +45,10 @@ Run `./dima transit refresh` to download the official Trenord GTFS Schedule feed
 
 See the [test campaign](docs/testing.md) for measured results and evidence gaps.
 
+## Actual losses on Trenord
+
+For a real lost item, follow Trenord's official instructions. The prototype includes Milano Cadorna and Milano Porta Garibaldi My Link Points as selectable reference locations. [Trenord lost property](https://www.trenord.it/en/assistance/services/lost-property/)
+
 ## Live email
 
 Resend delivery requires an API key, an approved sender address on a verified domain and a test inbox that you control. Create a local `.env` from `.env.example` and fill in the values below. Use a fresh data directory for the live delivery check so the seeded passenger email points at the controlled inbox.
