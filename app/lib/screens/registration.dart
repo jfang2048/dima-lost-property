@@ -166,7 +166,7 @@ class _RegistrationState extends ConsumerState<Registration> {
                   controller: _description,
                   decoration: formField(
                     widget.staff ? 'Observed features' : 'Description',
-                  ),
+                  ).copyWith(hintText: 'Brand, colour and visible features'),
                   minLines: 2,
                   maxLines: 4,
                   maxLength: 500,
@@ -177,11 +177,18 @@ class _RegistrationState extends ConsumerState<Registration> {
                 TextFormField(
                   key: const Key('details'),
                   controller: _details,
-                  decoration: formField(
-                    widget.staff
-                        ? 'On-board location (optional)'
-                        : 'Private distinguishing details',
-                  ),
+                  decoration:
+                      formField(
+                        widget.staff
+                            ? 'On-board location (optional)'
+                            : 'Private distinguishing details',
+                      ).copyWith(
+                        hintText: widget.staff
+                            ? 'For example, coach 3, overhead rack'
+                            : 'For example, a patch sewn inside the bag',
+                        helperText: widget.staff ? null : 'Used by staff to verify ownership. Leave out passwords and PINs.',
+                        helperMaxLines: 2,
+                      ),
                   minLines: widget.staff ? 1 : 2,
                   maxLines: widget.staff ? 1 : 4,
                   maxLength: widget.staff ? 120 : 500,
