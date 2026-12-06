@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
@@ -12,6 +13,7 @@ from fastapi import (
 )
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from .auth import Credentials, current_user, require_roles, sign_in, token_hash
@@ -328,6 +330,9 @@ def create_app(settings=None, email=None):
         with connection(app.state.settings) as db:
             match = lookup_match(db, match_id)
             return match_view(db, match, lookup_item(db, match["found_item_id"]))
+
+    if preview_dir := os.environ.get("DIMA_PREVIEW_DIR"):
+        app.mount("/preview", StaticFiles(directory=preview_dir, html=True))
 
     return app
 

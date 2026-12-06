@@ -2,7 +2,11 @@
 
 A mobile prototype for Politecnico di Milano’s DIMA course and the Trenord Lost Property brief. Passengers report a loss and track their own cases. Staff register recovered items with photos. An operator reviews suggested matches, verifies ownership and records the physical return.
 
-## Quick start on macOS and Linux
+## Browser preview
+
+With Python and Flutter installed, run `./dima web` and open [the local preview](http://127.0.0.1:8000/preview/) in Chrome. The preview launches the same Flutter interface with a temporary API, synthetic accounts and simulated email. It needs no Android SDK or emulator. Stop it with Ctrl+C. Resize the browser to see the phone and tablet layouts. On the staff form, use the browser file picker to select `docs/demo-backpack.jpg`.
+
+## Android quick start on macOS and Linux
 
 Install Python 3.14, Flutter 3.47.6 or a compatible later release, and Android Studio with the Android SDK. Add `flutter` and the SDK's `platform-tools` directory to your PATH so `adb` is available. Android Studio normally puts the SDK at `~/Library/Android/sdk` on macOS. Run `flutter doctor` and create an Android emulator in Device Manager. Use an ARM64 Android image on Apple Silicon. [Flutter Android setup](https://docs.flutter.dev/platform-integration/android/setup)
 
@@ -67,7 +71,7 @@ Sign in as the configured passenger, create a report and run the [live demo](doc
 ## Files
 
 ```text
-dima       Setup, test and demo command
+dima       Setup, test, browser preview and Android demo command
 app/       Flutter app, Android runner, widget tests and native integration tests
 server/    FastAPI routes, SQLite schema, authorisation, matching, email and tests
 docs/      Design, results, demo script, synthetic photo and presentation

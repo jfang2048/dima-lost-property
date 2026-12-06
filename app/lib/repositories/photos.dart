@@ -1,5 +1,4 @@
-import 'dart:isolate';
-
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -35,7 +34,7 @@ class PhotoRepository {
 }
 
 Future<Uint8List> processPhotoOffMainIsolate(Uint8List bytes) =>
-    Isolate.run(() => resizePhoto(bytes));
+    compute(resizePhoto, bytes);
 
 Uint8List resizePhoto(Uint8List bytes) {
   final decoded = img.decodeImage(bytes);

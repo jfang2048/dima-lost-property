@@ -85,6 +85,14 @@ case ${1:-help} in
     "$python" -m server.seed
     exec "$python" -m uvicorn server.main:app --host 127.0.0.1 --port "$port"
     ;;
+  web)
+    venv_ready
+    (cd app && flutter build web --debug --base-href /preview/ --no-web-resources-cdn)
+    export DIMA_PREVIEW_DIR="$PWD/app/build/web"
+    start_temporary_server
+    echo "Open $host_url/preview/ (Ctrl+C to stop)"
+    wait "$server_pid"
+    ;;
   app|demo|integration)
     device=$(emulator_id "${2:-}")
     if [[ $1 != app ]]; then
@@ -105,7 +113,7 @@ case ${1:-help} in
     fi
     ;;
   help|-h|--help)
-    echo 'Usage: ./dima {setup|test [backend|app]|demo [device-id]|integration [device-id]|server|app [device-id]}'
+    echo 'Usage: ./dima {setup|test [backend|app]|demo [device-id]|integration [device-id]|web|server|app [device-id]}'
     ;;
   *)
     echo 'Unknown command. Run ./dima help.' >&2

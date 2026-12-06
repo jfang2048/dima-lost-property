@@ -9,11 +9,12 @@ import '../repositories/local_preferences.dart';
 import '../repositories/photos.dart';
 
 final apiProvider = Provider<CasesApi>((ref) {
-  const baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8000',
+  const baseUrl = String.fromEnvironment('API_BASE_URL');
+  final uri = Uri.parse(
+    baseUrl.isNotEmpty
+        ? baseUrl
+        : (kIsWeb ? Uri.base.origin : 'http://10.0.2.2:8000'),
   );
-  final uri = Uri.parse(baseUrl);
   if (uri.host.isEmpty ||
       uri.userInfo.isNotEmpty ||
       uri.hasQuery ||

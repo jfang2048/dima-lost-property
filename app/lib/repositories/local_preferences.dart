@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 class LocalPreferences {
@@ -10,6 +11,7 @@ class LocalPreferences {
       File('${(await getApplicationSupportDirectory()).path}/preferences.json');
 
   Future<String> readInventoryCategory() async {
+    if (kIsWeb) return '';
     try {
       final file = await _settings();
       if (await file.exists()) {
@@ -27,6 +29,7 @@ class LocalPreferences {
   }
 
   Future<void> saveInventoryCategory(String category) async {
+    if (kIsWeb) return;
     final file = await _settings();
     final temporary = File('${file.path}.tmp');
     await temporary.writeAsString(jsonEncode({'inventory_category': category}));
