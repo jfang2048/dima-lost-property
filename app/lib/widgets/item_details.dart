@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,17 +46,65 @@ class ItemPhoto extends ConsumerWidget {
 
   final String id;
 
+  void _enlarge(BuildContext context, Uint8List bytes) {
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        final colors = Theme.of(context).colorScheme;
+        return Dialog.fullscreen(
+          child: Scaffold(
+            backgroundColor: colors.inverseSurface,
+            appBar: AppBar(
+              backgroundColor: colors.inverseSurface,
+              foregroundColor: colors.onInverseSurface,
+              leading: IconButton(
+                tooltip: 'Close photo',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+              ),
+              title: const Text('Recovered item photo'),
+            ),
+            body: SafeArea(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: Center(
+                  child: Image.memory(
+                    bytes,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Recovered item photo',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final photo = itemPhotoProvider(id);
     return AsyncContent(
       ref.watch(photo),
       retry: () => ref.invalidate(photo),
-      content: (bytes) => Image.memory(
-        bytes,
-        height: 200,
-        fit: BoxFit.contain,
-        semanticLabel: 'Recovered item photo',
+      content: (bytes) => Center(
+        child: TextButton(
+          onPressed: () => _enlarge(context, bytes),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.memory(
+                bytes,
+                height: 200,
+                fit: BoxFit.contain,
+                semanticLabel: 'Recovered item photo',
+              ),
+              const SizedBox(height: 8),
+              const Text('Enlarge photo'),
+            ],
+          ),
+        ),
       ),
     );
   }

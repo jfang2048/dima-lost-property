@@ -337,6 +337,7 @@ class CandidateSearch extends ConsumerStatefulWidget {
 class _CandidateSearchState extends ConsumerState<CandidateSearch> {
   final _input = TextEditingController();
   String _query = '';
+  String? _selectedId;
 
   @override
   void dispose() {
@@ -346,12 +347,32 @@ class _CandidateSearchState extends ConsumerState<CandidateSearch> {
 
   void _search() {
     FocusScope.of(context).unfocus();
-    setState(() => _query = _input.text.trim());
+    setState(() {
+      _query = _input.text.trim();
+      _selectedId = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = inventoryProvider((_query, ''));
+    final journeys = ref.watch(journeysProvider).value;
+    final eligible = ref
+        .watch(provider)
+        .whenData(
+          (items) => items
+              .where(
+                (item) =>
+                    item.status == 'stored' &&
+                    !widget.excluded.contains(item.id),
+              )
+              .toList(),
+        );
+    final selectedId = _selectedId;
+    final canAdd =
+        !eligible.isLoading &&
+        !eligible.hasError &&
+        eligible.value?.any((item) => item.id == selectedId) == true;
     return AlertDialog(
       title: const Text('Find candidate'),
       scrollable: true,
@@ -375,27 +396,25 @@ class _CandidateSearchState extends ConsumerState<CandidateSearch> {
             const SizedBox(height: 8),
             Expanded(
               child: AsyncContent(
-                ref.watch(provider),
+                eligible,
                 retry: () => ref.invalidate(provider),
                 content: (items) {
-                  final eligible = items
-                      .where(
-                        (item) =>
-                            item.status == 'stored' &&
-                            !widget.excluded.contains(item.id),
-                      )
-                      .toList();
-                  if (eligible.isEmpty) {
+                  if (items.isEmpty) {
                     return const Center(child: Text('No eligible items found'));
                   }
                   return ListView.builder(
-                    itemCount: eligible.length,
+                    itemCount: items.length,
                     itemBuilder: (_, index) {
-                      final item = eligible[index];
+                      final item = items[index];
                       return ListTile(
+                        selected: item.id == selectedId,
                         title: Text(itemTitle(item)),
-                        subtitle: Text(item.storageLocation),
-                        onTap: () => Navigator.pop(context, item.id),
+                        subtitle: Text(
+                          '${journeyName(journeys, item.journeyId)}\n'
+                          '${localTime(context, item.foundAt)} · ${item.storageLocation}',
+                        ),
+                        isThreeLine: true,
+                        onTap: () => setState(() => _selectedId = item.id),
                       );
                     },
                   );
@@ -409,6 +428,10 @@ class _CandidateSearchState extends ConsumerState<CandidateSearch> {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: canAdd ? () => Navigator.pop(context, selectedId) : null,
+          child: const Text('Add candidate'),
         ),
       ],
     );
