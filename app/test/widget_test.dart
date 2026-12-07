@@ -26,7 +26,9 @@ class MemoryPreferences extends LocalPreferences {
 }
 
 class PhotoPass extends PhotoRepository {
-  PhotoPass() : super(ImagePicker());
+  PhotoPass({this.galleryPhoto}) : super(ImagePicker());
+
+  final Uint8List? galleryPhoto;
 
   final requests = <ImageSource>[];
 
@@ -38,7 +40,7 @@ class PhotoPass extends PhotoRepository {
         'Photo access is unavailable. Check your device permissions or choose another source.',
       );
     }
-    return null;
+    return galleryPhoto;
   }
 }
 
@@ -231,6 +233,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Green backpack'), findsNWidgets(2));
     expect(find.text('No suggested matches'), findsOneWidget);
+    final history = find.text('Case history');
+    await tester.scrollUntilVisible(
+      history,
+      100,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('report-detail-scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+    expect(find.text('Loss reported'), findsOneWidget);
   });
 
   testWidgets('an open case follows the layout across the width breakpoint', (
@@ -311,6 +325,34 @@ void main() {
     expect(requests, 2);
   });
 
+  testWidgets('a staff photo draft survives opening inventory', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final photos = PhotoPass(
+      galleryPhoto: base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA1sAAAAASUVORK5CYII=',
+      ),
+    );
+    await mount(tester, 'staff', photos: photos);
+    await tester.pumpAndSettle();
+    final gallery = find.text('Choose photo');
+    await tester.ensureVisible(gallery);
+    await tester.pumpAndSettle();
+    await tester.tap(gallery);
+    await tester.pumpAndSettle();
+    final preview = find.bySemanticsLabel('Selected item photo');
+    expect(preview, findsOneWidget);
+    await tester.tap(find.text('Inventory'));
+    await tester.pumpAndSettle();
+    expect(preview, findsNothing);
+    await tester.tap(find.text('Record item').last);
+    await tester.pumpAndSettle();
+    expect(preview, findsOneWidget);
+    expect(photos.requests, [ImageSource.gallery]);
+  });
+
   testWidgets(
     'staff requests picker on demand and handles denial and cancellation',
     (tester) async {
@@ -318,6 +360,13 @@ void main() {
       await mount(tester, 'staff', photos: photos);
       await tester.pumpAndSettle();
       expect(photos.requests, isEmpty);
+      expect(find.text('Observed features (optional)'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const Key('description')))
+            .validator,
+        isNull,
+      );
       final camera = find.text('Use camera');
       await tester.ensureVisible(camera);
       await tester.pumpAndSettle();

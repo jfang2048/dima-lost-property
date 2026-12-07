@@ -168,13 +168,15 @@ class _RegistrationState extends ConsumerState<Registration> {
                   key: const Key('description'),
                   controller: _description,
                   decoration: formField(
-                    widget.staff ? 'Observed features' : 'Description',
+                    widget.staff
+                        ? 'Observed features (optional)'
+                        : 'Description',
                   ).copyWith(hintText: 'Brand, colour and visible features'),
                   minLines: 2,
                   maxLines: 4,
                   maxLength: 500,
                   enabled: !busy,
-                  validator: requiredField,
+                  validator: widget.staff ? null : requiredField,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
