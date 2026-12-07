@@ -87,9 +87,11 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
                     ),
                   )
                 : RefreshIndicator(
-                    onRefresh: () {
+                    onRefresh: () async {
                       refreshSelected();
-                      return ref.refresh(provider.future);
+                      await AsyncValue.guard(
+                        () => ref.refresh(provider.future),
+                      );
                     },
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -218,9 +220,11 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
             content: (items) => items.isEmpty
                 ? const Center(child: Text('No items found'))
                 : RefreshIndicator(
-                    onRefresh: () {
+                    onRefresh: () async {
                       refreshSelected();
-                      return ref.refresh(provider.future);
+                      await AsyncValue.guard(
+                        () => ref.refresh(provider.future),
+                      );
                     },
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),

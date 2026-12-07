@@ -283,6 +283,7 @@ def create_app(settings=None, email=None):
     @app.get("/reports/{report_id}/matches")
     def matches(report_id: str, user: Operator):
         with connection(app.state.settings) as db:
+            db.execute("BEGIN")
             readable_report(db, report_id, user)
             return matches_for_report(db, report_id)
 

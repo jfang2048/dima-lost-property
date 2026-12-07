@@ -221,10 +221,15 @@ class CaseReportActions extends AsyncNotifier<void> {
 
   Future<bool> _run(Future<void> Function() task) async {
     if (state.isLoading) return false;
-    state = const AsyncLoading();
-    final result = await AsyncValue.guard(task);
-    if (ref.mounted) state = result;
-    return !result.hasError;
+    final link = ref.keepAlive();
+    try {
+      state = const AsyncLoading();
+      final result = await AsyncValue.guard(task);
+      if (ref.mounted) state = result;
+      return !result.hasError;
+    } finally {
+      link.close();
+    }
   }
 
   Future<bool> addCandidate(String itemId) => _run(() async {

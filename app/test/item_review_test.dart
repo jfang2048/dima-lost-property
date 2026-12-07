@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dima_lost_property/models/records.dart';
@@ -28,6 +29,83 @@ class ReviewInventory extends ItemList {
 }
 
 void main() {
+  test(
+    'an in-flight case action refreshes lists after leaving the case',
+    () async {
+      final response = Completer<http.Response>();
+      var status = 'verifying';
+      final container = ProviderContainer.test(
+        overrides: [
+          apiClientProvider.overrideWithValue(
+            MockClient((request) async {
+              if (request.url.path == '/auth/login') {
+                return http.Response(
+                  '{"token":"operator-token","user":{"email":"operator@example.test","role":"operator"}}',
+                  200,
+                );
+              }
+              if (request.method == 'POST') return response.future;
+              if (request.url.path == '/reports') {
+                return http.Response(
+                  jsonEncode([
+                    {
+                      'id': 'case-a',
+                      'category': 'bag',
+                      'description': 'Backpack',
+                      'journey_id': 'route-001',
+                      'occurred_at': '2026-01-03T14:00:00Z',
+                      'status': status,
+                    },
+                  ]),
+                  200,
+                );
+              }
+              return http.Response(
+                jsonEncode([
+                  {
+                    'id': 'item-001',
+                    'category': 'bag',
+                    'description': 'Backpack',
+                    'journey_id': 'route-001',
+                    'found_at': '2026-01-03T15:00:00Z',
+                    'storage_location': 'Milano Cadorna My Link Point',
+                    'status': status == 'verifying' ? 'stored' : 'reserved',
+                  },
+                ]),
+                200,
+              );
+            }),
+          ),
+        ],
+      );
+      await container
+          .read(sessionProvider.notifier)
+          .signIn('operator@example.test', 'fixture');
+      final reports = reportsProvider(('', ''));
+      final inventory = inventoryProvider(('', ''));
+      final action = caseActionsProvider('case-a');
+      container.listen(reports, (_, _) {});
+      container.listen(inventory, (_, _) {});
+      final selection = container.listen(action, (_, _) {});
+      expect((await container.read(reports.future)).single.status, 'verifying');
+      expect((await container.read(inventory.future)).single.status, 'stored');
+
+      final pending = container.read(action.notifier).act('match-001', {
+        'action': 'verify',
+      });
+      selection.close();
+      await container.pump();
+      status = 'ready_for_return';
+      response.complete(http.Response('{}', 200));
+      expect(await pending, isTrue);
+      expect((await container.read(reports.future)).single.status, status);
+      expect(
+        (await container.read(inventory.future)).single.status,
+        'reserved',
+      );
+    },
+  );
+
   testWidgets('a recovered photo opens a zoomable viewer with the same bytes', (
     tester,
   ) async {
