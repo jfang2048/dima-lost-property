@@ -149,6 +149,18 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('Required'), findsNWidgets(4));
+    final help = find.text('Help with a real lost item');
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    expect(find.text('Official Trenord help'), findsOneWidget);
+    expect(
+      find.text('https://www.trenord.it/en/assistance/services/lost-property/'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('My cases'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Green backpack'));

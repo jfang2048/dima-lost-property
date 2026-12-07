@@ -320,6 +320,38 @@ class _RegistrationState extends ConsumerState<Registration> {
                   onPressed: busy ? null : _save,
                   child: Text(widget.staff ? 'Save item' : 'Submit report'),
                 ),
+                if (!widget.staff)
+                  TextButton(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('Official Trenord help'),
+                        content: const SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'For a real lost item, follow Trenord’s current '
+                                'instructions. This form is for the course demonstration.',
+                              ),
+                              SizedBox(height: 12),
+                              SelectableText(
+                                'https://www.trenord.it/en/assistance/services/lost-property/',
+                              ),
+                            ],
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    child: const Text('Help with a real lost item'),
+                  ),
               ],
             ),
           ),

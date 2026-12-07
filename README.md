@@ -47,7 +47,7 @@ See the [test campaign](docs/testing.md) for measured results and evidence gaps.
 
 ## Actual losses on Trenord
 
-For a real lost item, follow Trenord's official instructions. The prototype includes Milano Cadorna and Milano Porta Garibaldi My Link Points as selectable reference locations. [Trenord lost property](https://www.trenord.it/en/assistance/services/lost-property/)
+The passenger form has a **Help with a real lost item** dialog with the official Trenord address. The prototype includes Milano Cadorna and Milano Porta Garibaldi My Link Points as selectable reference locations. [Trenord lost property](https://www.trenord.it/en/assistance/services/lost-property/)
 
 ## Live email
 
