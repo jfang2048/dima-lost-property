@@ -22,7 +22,7 @@ flowchart LR
 
 Widgets handle form input and navigation. Riverpod holds shared session and remote state with explicit loading, success and error states. The repositories perform HTTP, device access and settings persistence. Immutable client models encode requests and parse response data. The server validates every action and remains the source of truth for cases, candidate matches, authorisation and notifications. It uses parameterised SQLite queries and a separate private filesystem directory for photos.
 
-Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. A single local selection keeps the same case or inventory item open when resizing. The narrow detail returns to its list with Back. Unsubmitted form values and selected photos survive tab changes in the active session. A consistent red band locates the active screen. The project bundles Titillium Web and pairs case status colors with text. [Visual design and references](../DESIGN.md)
+Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. Per-tab selection keeps each tab's open case or inventory item across tab switches and layout resizing. The narrow detail returns to its list with Back while preserving any active search filter. Unsubmitted form values and selected photos survive tab changes in the active session. The header displays the active role alongside a consistent red band, and list rows pair status badges with text. [Visual design and references](../DESIGN.md)
 
 Camera and gallery access start with a staff action. The native worker isolate applies orientation, fits the image within 1,200 pixels on the longest side and encodes a fresh JPEG while the main isolate can render progress. The browser preview uses its file picker and runs photo processing on the browser's main thread. FastAPI serves the preview build at `/preview/` alongside its API when launched with `./dima web`.
 
@@ -73,7 +73,7 @@ A report and a recovered item are eligible when they share the category and jour
 round(40 + 35 × (1 − elapsedHours / windowHours) + 25 × keywordJaccard)
 ```
 
-Keyword Jaccard uses the public descriptions. It is the number of shared normalised keywords divided by the number of distinct keywords across the two descriptions. Empty descriptions supply no text similarity. Ties use the item ID in ascending order. The operator can search inventory and manually add a plausible candidate when the automatic filter yields none. Manual results show the journey, time and storage location. Selecting a result previews its context before the explicit Add candidate action.
+Keyword Jaccard uses the public descriptions. It is the number of shared normalised keywords divided by the number of distinct keywords across the two descriptions. Empty descriptions supply no text similarity. Ties use the item ID in ascending order. Operators can filter cases by status, search inventory and manually add a plausible candidate when the automatic filter yields none. Manual results show the category, journey, time and storage location, and allow previewing the item photo before the explicit Add candidate action.
 
 ## Private case history
 

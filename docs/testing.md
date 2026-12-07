@@ -25,16 +25,16 @@ For the walkthrough on two Android devices, follow the [live demo script](demo.m
 
 ## Verified revision
 
-The 7 December 2026 review check reran both suites on Linux with the application at `18bdd45`. The presentation's test slide records the earlier visual-update snapshot at `fbd81cf`.
+The 7 December 2026 verification reran both suites on Linux and synchronized the test counts in the [course presentation](presentation.pptx).
 
 | Check | Result | Coverage |
 | --- | --- | --- |
-| Python 3.14.4 backend | 24 passed | 608 of 669 statements (91%) |
-| Flutter 3.47.6 and Dart 3.13.5 | 19 passed, static analysis clean | 834 of 1,195 tracked lines (69.8%) |
-| Android API 36 Pixel emulator | Full return integration passed after the review changes | Separate native run |
+| Python 3.14.4 backend | 24 passed | 621 of 683 statements (91%) |
+| Flutter 3.47.6 and Dart 3.13.5 | 21 passed, static analysis clean | 995 of 1,297 tracked lines (76.7%) |
+| Android API 36 Pixel emulator | Full return integration passed during the review cycle | Separate native run |
 | Flutter web preview | Debug build for `/preview/` completed | Build check |
 
-Backend tests cover matching, role isolation, private photos, rejected candidates, concurrent reservations, closure, delivery failures, retention, history and open-data refresh. Pytest reports an upstream warning about Starlette's `httpx` test client. Flutter tests also cover logout while offline, current and stale 401 responses, protected dialog removal, draft and photo retention, selection across the 600 px breakpoint, photo zoom, candidate confirmation and operator history. [Review decisions](improvement-review.md)
+Backend tests cover matching, role isolation, private photos, rejected candidates, concurrent reservations, closure, delivery failures, retention, history and open-data refresh. Pytest reports an upstream warning about Starlette's `httpx` test client. Flutter tests also cover logout while offline, current and stale 401 responses, protected dialog removal, draft and photo retention, per-tab selection across the 600 px breakpoint, narrow search preservation and one-tap clear, operator status filtering, case-scoped action errors, photo zoom, candidate photo preview and confirmation, and operator history. [Review decisions](improvement-review.md)
 
 A separate Uvicorn smoke test signed a passenger in, listed journeys and verified both inventory denial and token revocation.
 
