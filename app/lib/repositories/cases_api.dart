@@ -8,19 +8,21 @@ import 'package:http_parser/http_parser.dart';
 import '../models/records.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message);
+  const ApiException(this.message, {this.statusCode});
 
   final String message;
+  final int? statusCode;
 
   @override
   String toString() => message;
 }
 
 class CasesApi {
-  CasesApi(this._client, this._base);
+  CasesApi(this._client, this._base, {this._onUnauthorized});
 
   final http.Client _client;
   final Uri _base;
+  final void Function(String)? _onUnauthorized;
 
   Uri _uri(String path, [Map<String, String>? query]) => _base.replace(
     path: '${_base.path.replaceFirst(RegExp(r'/$'), '')}$path',
@@ -32,10 +34,16 @@ class CasesApi {
     'Accept': 'application/json',
   };
 
-  Future<http.Response> _checked(Future<http.Response> response) async {
+  Future<http.Response> _checked(
+    Future<http.Response> response, {
+    String? token,
+  }) async {
     try {
       final result = await response.timeout(const Duration(seconds: 25));
       if (result.statusCode >= 200 && result.statusCode < 300) return result;
+      if (result.statusCode == 401 && token != null) {
+        _onUnauthorized?.call(token);
+      }
       String? detail;
       try {
         final body = jsonDecode(utf8.decode(result.bodyBytes));
@@ -50,6 +58,7 @@ class CasesApi {
             (result.statusCode == 422
                 ? 'Check the form inputs.'
                 : 'The server could not complete the request.'),
+        statusCode: result.statusCode,
       );
     } on TimeoutException {
       throw const ApiException(
@@ -69,6 +78,7 @@ class CasesApi {
   ]) async {
     final response = await _checked(
       _client.get(_uri(path, query), headers: _headers(token)),
+      token: token,
     );
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
@@ -80,6 +90,7 @@ class CasesApi {
         headers: {..._headers(token), 'Content-Type': 'application/json'},
         body: body == null ? null : jsonEncode(body),
       ),
+      token: token,
     );
     return response.bodyBytes.isEmpty
         ? null
@@ -137,6 +148,7 @@ class CasesApi {
 
   Future<Uint8List> photo(String token, String id) async => (await _checked(
     _client.get(_uri('/items/$id/photo'), headers: _headers(token)),
+    token: token,
   )).bodyBytes;
 
   Future<void> addItem(String token, FindDraft draft, Uint8List photo) async {
@@ -151,7 +163,10 @@ class CasesApi {
           contentType: MediaType('image', 'jpeg'),
         ),
       );
-    await _checked(_client.send(request).then(http.Response.fromStream));
+    await _checked(
+      _client.send(request).then(http.Response.fromStream),
+      token: token,
+    );
   }
 
   Future<List<Candidate>> candidates(String token, String reportId) async =>

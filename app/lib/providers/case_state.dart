@@ -8,6 +8,12 @@ import '../repositories/cases_api.dart';
 import '../repositories/local_preferences.dart';
 import '../repositories/photos.dart';
 
+final apiClientProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
+
 final apiProvider = Provider<CasesApi>((ref) {
   const baseUrl = String.fromEnvironment('API_BASE_URL');
   final uri = Uri.parse(
@@ -24,9 +30,15 @@ final apiProvider = Provider<CasesApi>((ref) {
       'Set API_BASE_URL to an HTTPS server URL. Local HTTP is available in debug builds.',
     );
   }
-  final client = http.Client();
-  ref.onDispose(client.close);
-  return CasesApi(client, uri);
+  return CasesApi(
+    ref.watch(apiClientProvider),
+    uri,
+    onUnauthorized: (token) {
+      if (ref.mounted) {
+        ref.read(sessionProvider.notifier).expireIfCurrent(token);
+      }
+    },
+  );
 });
 
 final preferencesRepositoryProvider = Provider(
@@ -45,6 +57,7 @@ class SessionState extends AsyncNotifier<Session?> {
   Session? build() => null;
 
   Future<void> signIn(String email, String password) async {
+    if (state.isLoading) return;
     state = const AsyncLoading();
     state = await AsyncValue.guard(
       () => ref.read(apiProvider).login(email, password),
@@ -54,12 +67,25 @@ class SessionState extends AsyncNotifier<Session?> {
   Future<void> signOut() async {
     if (state.isLoading) return;
     final token = state.value?.token;
-    state = const AsyncLoading();
-    final result = await AsyncValue.guard<Session?>(() async {
-      if (token != null) await ref.read(apiProvider).logout(token);
-      return null;
-    });
-    state = result;
+    state = const AsyncData(null);
+    if (token == null) return;
+    try {
+      await ref.read(apiProvider).logout(token);
+    } on ApiException {
+      // Local logout succeeds even when remote revocation is unavailable.
+    }
+  }
+
+  void expireIfCurrent(String token) {
+    if (state.value?.token != token) return;
+    state = const AsyncData(null);
+    state = AsyncError(
+      const ApiException(
+        'Your session expired. Sign in again.',
+        statusCode: 401,
+      ),
+      StackTrace.current,
+    );
   }
 }
 

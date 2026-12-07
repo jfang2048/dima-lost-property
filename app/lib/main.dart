@@ -19,12 +19,11 @@ class LostPropertyApp extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     final user = session.value;
     return MaterialApp(
+      key: ValueKey(user?.token),
       title: 'Lost property',
       debugShowCheckedModeBanner: false,
       theme: railTheme(),
-      home: user == null
-          ? const SignIn()
-          : RoleHome(key: ValueKey(user.token), role: user.role),
+      home: user == null ? const SignIn() : RoleHome(role: user.role),
     );
   }
 }
