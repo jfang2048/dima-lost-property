@@ -50,6 +50,7 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
   int _tab = 0;
   int _draftGeneration = 0;
   final _selections = <int, String?>{};
+  final _openedTabs = {0};
 
   String? get _selection => _selections[_tab];
 
@@ -57,6 +58,7 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
     setState(() {
       _draftGeneration++;
       _selections[1] = null;
+      _openedTabs.add(1);
       _tab = 1;
     });
   }
@@ -64,11 +66,31 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
   void _switchTab(int index) {
     if (_tab == index) return;
     FocusScope.of(context).unfocus();
-    setState(() => _tab = index);
+    if (_openedTabs.contains(index)) {
+      final selected = _selections[index];
+      switch ((widget.role, index)) {
+        case (Role.passenger, 1) || (Role.operator, 0):
+          ref.invalidate(reportsProvider);
+          if (selected != null) {
+            ref.invalidate(reportProvider(selected));
+            if (widget.role == Role.operator) {
+              ref.invalidate(candidatesProvider(selected));
+            }
+          }
+        case (Role.staff || Role.operator, 1):
+          ref.invalidate(inventoryProvider);
+          if (selected != null) ref.invalidate(itemProvider(selected));
+        default:
+          break;
+      }
+    }
+    setState(() {
+      _openedTabs.add(index);
+      _tab = index;
+    });
   }
 
-  void _selectFor(int tab, String? id) =>
-      setState(() => _selections[tab] = id);
+  void _selectFor(int tab, String? id) => setState(() => _selections[tab] = id);
 
   @override
   Widget build(BuildContext context) {
@@ -208,7 +230,16 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
                 const VerticalDivider(width: 1),
               ],
               Expanded(
-                child: IndexedStack(index: _tab, children: pages),
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    for (var index = 0; index < pages.length; index++)
+                      if (_openedTabs.contains(index))
+                        pages[index]
+                      else
+                        const SizedBox.shrink(),
+                  ],
+                ),
               ),
             ],
           ),

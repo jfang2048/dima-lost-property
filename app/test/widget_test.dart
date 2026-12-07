@@ -7,6 +7,7 @@ import 'package:dima_lost_property/providers/case_state.dart';
 import 'package:dima_lost_property/repositories/cases_api.dart';
 import 'package:dima_lost_property/repositories/local_preferences.dart';
 import 'package:dima_lost_property/repositories/photos.dart';
+import 'package:dima_lost_property/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +62,7 @@ Future<void> mount(
   PhotoRepository? photos,
   LocalPreferences? preferences,
   bool Function()? collectionsOffline,
+  String Function()? currentReportStatus,
 }) async {
   final api = CasesApi(
     MockClient((request) async {
@@ -104,11 +106,17 @@ Future<void> mount(
           final matchesQuery =
               q.isEmpty ||
               report['description']!.toLowerCase().contains(q.toLowerCase());
-          final matchesStatus = status.isEmpty || report['status'] == status;
-          body = matchesQuery && matchesStatus ? [report] : [];
+          final currentStatus = currentReportStatus?.call() ?? report['status'];
+          final matchesStatus = status.isEmpty || currentStatus == status;
+          body = matchesQuery && matchesStatus
+              ? [
+                  {...report, 'status': currentStatus},
+                ]
+              : [];
         case '/reports/case-001':
           body = {
             ...report,
+            'status': currentReportStatus?.call() ?? report['status'],
             'timeline': [
               {'event': 'reported', 'occurred_at': '2026-01-03T14:10:00Z'},
               {'event': 'ready', 'occurred_at': '2026-01-03T15:00:00Z'},
@@ -174,6 +182,48 @@ Future<void> mount(
 }
 
 void main() {
+  testWidgets('case tab loads on first visit and refreshes on return', (
+    tester,
+  ) async {
+    var status = 'ready_for_return';
+    var requests = 0;
+    await mount(
+      tester,
+      'passenger',
+      currentReportStatus: () {
+        requests++;
+        return status;
+      },
+    );
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+
+    final rail = find.byType(NavigationRail);
+    final cases = find.descendant(of: rail, matching: find.text('My cases'));
+    await tester.tap(cases);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Green backpack'));
+    await tester.pumpAndSettle();
+    final badges = find.byType(StatusBadge);
+    expect(
+      find.descendant(of: badges, matching: find.text('Ready for collection')),
+      findsNWidgets(2),
+    );
+
+    await tester.tap(
+      find.descendant(of: rail, matching: find.text('Report loss')),
+    );
+    await tester.pumpAndSettle();
+    status = 'closed';
+    await tester.tap(cases);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: badges, matching: find.text('Closed')),
+      findsNWidgets(2),
+    );
+    expect(find.text('Green backpack'), findsNWidgets(2));
+  });
+
   testWidgets(
     'failed list refreshes retain rows, display a retry and recover',
     (tester) async {

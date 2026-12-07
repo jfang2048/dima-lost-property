@@ -54,10 +54,15 @@ class AsyncContent<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (retainDataOnError && value.hasValue) {
+    final error = value.error;
+    final transientError =
+        error is ApiException && (error.statusCode ?? 500) >= 500;
+    if (retainDataOnError &&
+        value.hasValue &&
+        (error == null || transientError)) {
       return Column(
         children: [
-          if (value.hasError) ErrorPanel(value.error!, retry: retry),
+          if (error != null) ErrorPanel(error, retry: retry),
           Expanded(child: content(value.requireValue)),
         ],
       );
