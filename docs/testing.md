@@ -25,16 +25,16 @@ For the walkthrough on two Android devices, follow the [live demo script](demo.m
 
 ## Verified revision
 
-The 7 December 2026 verification reran both suites on Linux and synchronized the test counts in the [course presentation](presentation.pptx).
+The 7 December 2026 verification reran both suites and the native integration test on Linux at code revision `e624fd9`. The [course presentation](presentation.pptx) records the earlier test snapshot with 24 backend tests and 21 Flutter tests at `a85ab3f`.
 
 | Check | Result | Coverage |
 | --- | --- | --- |
-| Python 3.14.4 backend | 24 passed | 621 of 683 statements (91%) |
-| Flutter 3.47.6 and Dart 3.13.5 | 21 passed, static analysis clean | 995 of 1,297 tracked lines (76.7%) |
-| Android API 36 Pixel emulator | Full return integration passed during the review cycle | Separate native run |
+| Python 3.14.4 backend | 24 passed | 622 of 684 statements (91%) |
+| Flutter 3.47.6 and Dart 3.13.5 | 23 passed, static analysis clean | 1,022 of 1,301 tracked lines (78.6%) |
+| Android API 36 Pixel emulator | Full return integration passed | Separate native run |
 | Flutter web preview | Debug build for `/preview/` completed | Build check |
 
-Backend tests cover matching, role isolation, private photos, rejected candidates, concurrent reservations, closure, delivery failures, retention, history and open-data refresh. Pytest reports an upstream warning about Starlette's `httpx` test client. Flutter tests also cover logout while offline, current and stale 401 responses, protected dialog removal, draft and photo retention, per-tab selection across the 600 px breakpoint, narrow search preservation and one-tap clear, operator status filtering, case-scoped action errors, photo zoom, candidate photo preview and confirmation, and operator history. [Review decisions](improvement-review.md)
+Backend tests cover matching, role isolation, private photos, rejected candidates, concurrent reservations, closure, delivery failures, retention, history and open-data refresh. Pytest reports an upstream warning about Starlette's `httpx` test client. Flutter tests also cover logout while offline, current and stale 401 responses, protected dialog removal, draft and photo retention, per-tab selection across the 600 px breakpoint, narrow search preservation and one-tap clear, operator status filtering, case-scoped action errors, photo zoom, candidate photo preview and confirmation, and operator history. The course audit added two regression tests for list updates after leaving an in-flight case and retry after failed list refreshes. [Review decisions](improvement-review.md)
 
 A separate Uvicorn smoke test signed a passenger in, listed journeys and verified both inventory denial and token revocation.
 

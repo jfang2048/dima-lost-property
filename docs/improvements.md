@@ -1,6 +1,6 @@
 # 项目架构、功能与交互深度复盘（含二轮审计与最终修复记录）
 
-> **当前状态**：已完成对 `edf2757..d3d9bd5` 六次提交与 [improvement-review.md](improvement-review.md) 的批判性复核，并将审计发现的回归缺陷与高优改进全部落地验证（后端 **24 项测试通过 / 91% 覆盖率**，Flutter **21 项测试通过 / 76.7% 覆盖率**，静态分析 0 告警，演示文稿指标已同步）。
+> **第二轮复核记录（`a85ab3f`）**。该版本通过后端 24 项测试（91% 覆盖率）和 Flutter 21 项测试（76.7% 覆盖率），静态分析通过。[最新测试记录](testing.md)
 
 ---
 
@@ -42,7 +42,7 @@
 以下设计取舍属于遵循 [AGENTS.md](../AGENTS.md) 课程范围、不盲目扩充架构复杂度的有意识边界，建议在答辩被问及时主动说明：
 
 1. **状态机未包含“预约后逾期未领/现场核验不符释放库存”与“乘客自助撤回”**：
-   * 当前状态机严格对应课程要求的四阶段正向闭环（`Open -> Verifying -> ReadyForReturn -> Closed`）及核验期驳回（`Verifying -> Open`）。真实生产落地需与 Trenord 确认线下保管期限与失物移交规则后，补充 `ReadyForReturn -> Open/Unclaimed` 释放 `reserved` 库存的补偿转移，以及长期无主 `found_items` 的归档清理策略。
+   * 老师在 `TreNord.pdf` 第 14 页要求完整演示报失、拾获、建议匹配、核验和结案。项目用 `Open -> Verifying -> ReadyForReturn -> Closed` 四个案件状态实现这一流程，并支持核验期间驳回后回到 `Open`。真实生产落地需与 Trenord 确认线下保管期限与失物移交规则后，补充 `ReadyForReturn -> Open/Unclaimed` 释放 `reserved` 库存的补偿转移，以及长期无主 `found_items` 的归档清理策略。
 2. **外部邮件在动作请求内同步投递**：
    * 当前在 SQLite 状态事务提交后同步调用 Resend HTTP 接口（5 秒超时），以便单机演示中操作员立即看到投递状态并测试手动重试；数据层已通过 `notifications` 表与 `Idempotency-Key`（24 小时去重窗口）与案件事务解耦，高并发场景下可平滑迁入异步后台任务队列。
 3. **确定性规则匹配的召回边界**：
