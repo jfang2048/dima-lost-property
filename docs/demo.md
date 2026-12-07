@@ -9,7 +9,7 @@ Start one Android emulator and run `./dima demo` from the repository root. The c
 For a second emulator, keep the first demo session running and launch `./dima app SECOND_DEVICE_ID` in another terminal. If staff uses the second device, copy the photo to it:
 
 ```bash
-adb -s SECOND_DEVICE_ID push docs/demo-backpack.jpg /sdcard/Download/dima-demo-backpack.jpg
+adb -s SECOND_DEVICE_ID push app/assets/demo-backpack.jpg /sdcard/Download/dima-demo-backpack.jpg
 adb -s SECOND_DEVICE_ID shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/dima-demo-backpack.jpg
 ```
 

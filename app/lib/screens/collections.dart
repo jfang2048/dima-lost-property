@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/records.dart';
 import '../providers/case_state.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/item_details.dart';
 import 'operator_review.dart';
@@ -78,6 +79,7 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
                               MaterialPageRoute(
                                 builder: (_) => Scaffold(
                                   appBar: AppBar(
+                                    bottom: const RailBand(),
                                     title: Text(
                                       widget.operator
                                           ? 'Match review'
@@ -209,6 +211,7 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
                                 builder: (_) => Scaffold(
                                   appBar: AppBar(
                                     title: const Text('Item details'),
+                                    bottom: const RailBand(),
                                   ),
                                   body: SafeArea(
                                     child: ItemDetail(id: item.id),
@@ -340,12 +343,15 @@ class ReportDetail extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Flexible(
-                child: StatusBadge(
-                  caseStatuses[report.status] ?? report.status,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: StatusBadge(
+                    caseStatuses[report.status] ?? report.status,
+                    state: report.status,
+                  ),
                 ),
               ),
-              const Spacer(),
               IconButton(
                 tooltip: 'Refresh status',
                 onPressed: () {
@@ -380,18 +386,30 @@ class ReportDetail extends ConsumerWidget {
               'Case history',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            for (final entry in report.timeline)
-              RecordDetail(
-                label: switch (entry.event) {
-                  'reported' => 'Loss reported',
-                  'reviewing' => 'Ownership review started',
-                  'reopened' => 'Case reopened',
-                  'ready' => 'Ready for collection',
-                  'closed' => 'Case closed',
-                  _ => entry.event,
-                },
-                value: localTime(context, entry.occurredAt),
+            const SizedBox(height: 8),
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(left: BorderSide(color: railRed, width: 2)),
               ),
+              padding: const EdgeInsets.only(left: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final entry in report.timeline)
+                    RecordDetail(
+                      label: switch (entry.event) {
+                        'reported' => 'Loss reported',
+                        'reviewing' => 'Ownership review started',
+                        'reopened' => 'Case reopened',
+                        'ready' => 'Ready for collection',
+                        'closed' => 'Case closed',
+                        _ => entry.event,
+                      },
+                      value: localTime(context, entry.occurredAt),
+                    ),
+                ],
+              ),
+            ),
           ],
           if (operator) ...[
             if (report.passengerEmail case final email?)
@@ -426,7 +444,10 @@ class ItemDetail extends ConsumerWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: StatusBadge(itemStatuses[item.status] ?? item.status),
+            child: StatusBadge(
+              itemStatuses[item.status] ?? item.status,
+              state: item.status,
+            ),
           ),
           const SizedBox(height: 10),
           ItemDescription(item: item),

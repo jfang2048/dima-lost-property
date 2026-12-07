@@ -6,6 +6,7 @@ import 'providers/case_state.dart';
 import 'screens/collections.dart';
 import 'screens/login.dart';
 import 'screens/registration.dart';
+import 'theme.dart';
 import 'widgets/common.dart';
 
 void main() => runApp(const ProviderScope(child: LostPropertyApp()));
@@ -19,10 +20,8 @@ class LostPropertyApp extends ConsumerWidget {
     final user = session.value;
     return MaterialApp(
       title: 'Lost property',
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xff126745),
-        useMaterial3: true,
-      ),
+      debugShowCheckedModeBanner: false,
+      theme: railTheme(),
       home: user == null
           ? const SignIn()
           : RoleHome(key: ValueKey(user.token), role: user.role),
@@ -76,10 +75,12 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
     return Scaffold(
       appBar: AppBar(
         title: Text(destinations[_tab].$2),
+        bottom: const RailBand(),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
               onPressed: ref.read(sessionProvider.notifier).signOut,
               icon: const Icon(Icons.logout),
               label: const Text('Sign out'),

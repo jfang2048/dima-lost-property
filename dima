@@ -110,7 +110,7 @@ case ${1:-help} in
     if [[ $1 == demo ]]; then
       photo=/sdcard/Pictures/dima-demo-backpack.jpg
       adb -s "$device" shell mkdir -p /sdcard/Pictures
-      adb -s "$device" push docs/demo-backpack.jpg "$photo"
+      adb -s "$device" push app/assets/demo-backpack.jpg "$photo"
       adb -s "$device" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$photo"
     fi
     if [[ $1 == integration ]]; then

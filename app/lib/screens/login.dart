@@ -35,52 +35,100 @@ class _SignInState extends ConsumerState<SignIn> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Lost property')),
-      body: SafeArea(
-        child: FormPane(
-          child: Form(
-            key: _form,
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Sign in',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  TextFormField(
-                    key: const Key('email'),
-                    controller: _email,
-                    decoration: formField('Email'),
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.username],
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    enabled: !session.isLoading,
-                    validator: requiredField,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('password'),
-                    controller: _password,
-                    decoration: formField('Password'),
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    enabled: !session.isLoading,
-                    validator: requiredField,
-                    onFieldSubmitted: (_) => _signIn(),
-                  ),
-                  if (session.hasError) ErrorPanel(session.error!),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: session.isLoading ? null : _signIn,
-                    child: const Text('Sign in'),
-                  ),
-                  if (session.isLoading) const LinearProgressIndicator(),
-                ],
+    final typography = Theme.of(context).textTheme;
+    final credentials = Padding(
+      padding: const EdgeInsets.all(28),
+      child: Form(
+        key: _form,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Sign in', style: typography.headlineMedium),
+              const SizedBox(height: 6),
+              Text(
+                'Report or manage a lost item.',
+                style: typography.bodyLarge,
               ),
+              const SizedBox(height: 24),
+              TextFormField(
+                key: const Key('email'),
+                controller: _email,
+                decoration: formField('Email'),
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.username],
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                enabled: !session.isLoading,
+                validator: requiredField,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('password'),
+                controller: _password,
+                decoration: formField('Password'),
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                enabled: !session.isLoading,
+                validator: requiredField,
+                onFieldSubmitted: (_) => _signIn(),
+              ),
+              if (session.hasError) ErrorPanel(session.error!),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: session.isLoading ? null : _signIn,
+                child: const Text('Sign in'),
+              ),
+              if (session.isLoading) const LinearProgressIndicator(),
+              const SizedBox(height: 20),
+              Text('DIMA course prototype', style: typography.bodySmall),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('DIMA Lost Property'),
+        bottom: const RailBand(),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final showPhoto = constraints.maxWidth >= 800;
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: showPhoto ? 900 : 460,
+                    ),
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      child: showPhoto
+                          ? Row(
+                              children: [
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 446,
+                                    child: Image.asset(
+                                      'assets/demo-backpack.jpg',
+                                      fit: BoxFit.cover,
+                                      alignment: const Alignment(0, .35),
+                                      excludeFromSemantics: true,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(child: credentials),
+                              ],
+                            )
+                          : credentials,
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),

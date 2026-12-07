@@ -4,7 +4,7 @@ A mobile prototype for Politecnico di Milano’s DIMA course and the Trenord Los
 
 ## Browser preview
 
-With Python and Flutter installed, run `./dima web` and open [the local preview](http://127.0.0.1:8000/preview/) in Chrome. The preview launches the same Flutter interface with a temporary API, synthetic accounts and simulated email. It needs no Android SDK or emulator. Stop it with Ctrl+C. Resize the browser to see the phone and tablet layouts. On the staff form, use the browser file picker to select `docs/demo-backpack.jpg`.
+With Python and Flutter installed, run `./dima web` and open [the local preview](http://127.0.0.1:8000/preview/) in Chrome. The preview launches the same Flutter interface with a temporary API, synthetic accounts and simulated email. It needs no Android SDK or emulator. Stop it with Ctrl+C. Resize the browser to see the phone and tablet layouts. On the staff form, use the browser file picker to select `app/assets/demo-backpack.jpg`.
 
 ## Android quick start on macOS and Linux
 
@@ -86,4 +86,4 @@ docs/      Design, results, demo script, synthetic photo and presentation
 AGENTS.md  Project implementation brief
 ```
 
-[Design and course traceability](docs/design.md) · [Test campaign](docs/testing.md) · [Demo script](docs/demo.md) · [Product research](docs/product-research.md)
+[Visual design and sources](DESIGN.md) · [Design and course traceability](docs/design.md) · [Test campaign](docs/testing.md) · [Demo script](docs/demo.md) · [Product research](docs/product-research.md)

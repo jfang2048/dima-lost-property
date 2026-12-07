@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/records.dart';
 import '../repositories/cases_api.dart';
+import '../theme.dart';
 
 const wideLayout = 600.0;
 
@@ -66,7 +67,19 @@ class FormPane extends StatelessWidget {
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 560),
-      child: ListView(padding: const EdgeInsets.all(20), children: [child]),
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: railDivider),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Padding(padding: const EdgeInsets.all(20), child: child),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -74,8 +87,32 @@ class FormPane extends StatelessWidget {
 String? requiredField(String? value) =>
     (value ?? '').trim().isEmpty ? 'Required' : null;
 
-InputDecoration formField(String label) =>
-    InputDecoration(labelText: label, border: const OutlineInputBorder());
+InputDecoration formField(String label) => InputDecoration(labelText: label);
+
+class RailBand extends StatelessWidget implements PreferredSizeWidget {
+  const RailBand({super.key});
+
+  @override
+  Size get preferredSize => const Size.fromHeight(4);
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: railRed,
+    child: SizedBox(height: 4, width: double.infinity),
+  );
+}
+
+class FormSection extends StatelessWidget {
+  const FormSection(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+  );
+}
 
 String localTime(BuildContext context, DateTime date) {
   final local = date.toLocal();
@@ -106,23 +143,40 @@ class RecordDetail extends StatelessWidget {
 }
 
 class StatusBadge extends StatelessWidget {
-  const StatusBadge(this.label, {super.key});
+  const StatusBadge(this.label, {required this.state, super.key});
 
   final String label;
+  final String state;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final (ink, background) = switch (state) {
+      'verifying' ||
+      'reserved' => (const Color(0xff674d17), const Color(0xfff8efcf)),
+      'ready_for_return' => (const Color(0xff1d604a), const Color(0xffe5f2eb)),
+      'closed' ||
+      'returned' => (const Color(0xff4a4b50), const Color(0xffeeedf0)),
+      _ => (const Color(0xff305875), const Color(0xffeaf0f5)),
+    };
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(8),
+        color: background,
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Text(
-          label,
-          style: TextStyle(color: colors.onSecondaryContainer),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.circle, size: 8, color: ink),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(color: ink, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ),
       ),
     );

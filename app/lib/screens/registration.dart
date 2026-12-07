@@ -147,6 +147,7 @@ class _RegistrationState extends ConsumerState<Registration> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const FormSection('Item details'),
                 DropdownButtonFormField<String>(
                   key: const Key('category'),
                   decoration: formField('Category'),
@@ -196,7 +197,8 @@ class _RegistrationState extends ConsumerState<Registration> {
                   enabled: !busy,
                   validator: widget.staff ? null : requiredField,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
+                const FormSection('Journey and time'),
                 DropdownButtonFormField<String>(
                   key: const Key('journey'),
                   isExpanded: true,
@@ -254,7 +256,8 @@ class _RegistrationState extends ConsumerState<Registration> {
                   ],
                 ),
                 if (widget.staff) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
+                  const FormSection('Storage and photo'),
                   DropdownButtonFormField<String>(
                     key: const Key('storage'),
                     isExpanded: true,

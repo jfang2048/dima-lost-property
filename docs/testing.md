@@ -47,6 +47,10 @@ A separate walkthrough ran the app on the API 36 Pixel phone and Pixel Tablet em
 
 The updated suites passed 24 Python tests, 8 Flutter tests and Flutter static analysis. New coverage checks case-event ordering, legacy history, passenger permissions, GTFS cache preservation and imported-route acceptance. The Android emulator integration completed the full return workflow and checked the closed event in the passenger view. A live refresh of the attributed public archive succeeded. [Data and attribution](data-sources.md)
 
+## Milan-inspired visual refresh
+
+Checked the sign-in, report form, list and case history in the browser preview at 1,280 × 900 and 390 × 844 CSS pixels. The wide view uses a rail and split detail. The phone view uses bottom navigation and a separate case screen. The red, charcoal and status text pairs measured between 6.46:1 and 13.85:1 against their specified backgrounds. This was a targeted contrast and layout check. Flutter analysis, eight Flutter tests, 24 backend tests and the Android return walkthrough passed.
+
 ## Remaining verification
 
 The Resend adapter is implemented and its HTTP contract, timeout handling and retry logic were exercised with a mock transport. A verified sender, API key and controlled test inbox are needed to verify provider acceptance and inbox receipt. The native tests used Android emulators. Camera launch and cancellation, system photo selection and actual upload were exercised interactively. Quantitative photo-processing frame timing remains open.
