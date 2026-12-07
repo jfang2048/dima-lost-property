@@ -7,6 +7,8 @@ import 'package:dima_lost_property/widgets/item_details.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 class ReviewInventory extends ItemList {
   ReviewInventory() : super(('', ''));
@@ -84,6 +86,11 @@ void main() {
       ProviderScope(
         overrides: [
           inventoryProvider(('', '')).overrideWith(ReviewInventory.new),
+          itemPhotoProvider('item-001').overrideWith(
+            (ref) async => base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA1sAAAAASUVORK5CYII=',
+            ),
+          ),
           journeysProvider.overrideWith(
             (ref) async => [
               Journey.fromJson({
@@ -128,11 +135,106 @@ void main() {
 
     await tester.tap(find.text('Open candidate search'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Bag · S3 Milano–Saronno'), findsOneWidget);
     await tester.tap(find.text('Green backpack'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hide photo'), findsOneWidget);
     await tester.tap(add);
     await tester.pumpAndSettle();
     expect(added, 'item-001');
     expect(add, findsNothing);
+  });
+
+  testWidgets('case action errors do not bleed into another selected case', (
+    tester,
+  ) async {
+    final caseA = LostReport.fromJson({
+      'id': 'case-a',
+      'category': 'bag',
+      'description': 'First backpack',
+      'journey_id': 'route-001',
+      'occurred_at': '2026-01-03T14:00:00Z',
+      'status': 'open',
+    });
+    final caseB = LostReport.fromJson({
+      'id': 'case-b',
+      'category': 'bag',
+      'description': 'Second backpack',
+      'journey_id': 'route-001',
+      'occurred_at': '2026-01-03T15:00:00Z',
+      'status': 'open',
+    });
+    final container = ProviderContainer.test(
+      overrides: [
+        apiClientProvider.overrideWithValue(
+          MockClient((request) async {
+            if (request.url.path == '/auth/login') {
+              return http.Response(
+                jsonEncode({
+                  'token': 'operator-token',
+                  'user': {
+                    'email': 'operator@example.test',
+                    'role': 'operator',
+                  },
+                }),
+                200,
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/matches')) {
+              return http.Response('[]', 200);
+            }
+            return http.Response(
+              '{"detail":"Only open cases and stored items can be paired."}',
+              409,
+            );
+          }),
+        ),
+      ],
+    );
+    await container
+        .read(sessionProvider.notifier)
+        .signIn('operator@example.test', 'fixture');
+
+    var active = caseA;
+    late StateSetter setCase;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setCase = setState;
+                return OperatorReview(key: ValueKey(active.id), report: active);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await container
+        .read(caseActionsProvider('case-a').notifier)
+        .addCandidate('item-001');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Only open cases and stored items can be paired.'),
+      findsOneWidget,
+    );
+
+    setCase(() => active = caseB);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Only open cases and stored items can be paired.'),
+      findsNothing,
+    );
+    expect(
+      container.read(caseActionsProvider('case-b')),
+      isA<AsyncData<void>>(),
+    );
   });
 }

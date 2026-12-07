@@ -11,6 +11,12 @@ import 'widgets/common.dart';
 
 void main() => runApp(const ProviderScope(child: LostPropertyApp()));
 
+const _roleLabels = {
+  Role.passenger: 'Passenger',
+  Role.staff: 'Staff',
+  Role.operator: 'Operator',
+};
+
 class LostPropertyApp extends ConsumerWidget {
   const LostPropertyApp({super.key});
 
@@ -23,15 +29,18 @@ class LostPropertyApp extends ConsumerWidget {
       title: 'Lost property',
       debugShowCheckedModeBanner: false,
       theme: railTheme(),
-      home: user == null ? const SignIn() : RoleHome(role: user.role),
+      home: user == null
+          ? const SignIn()
+          : RoleHome(role: user.role, email: user.email),
     );
   }
 }
 
 class RoleHome extends ConsumerStatefulWidget {
-  const RoleHome({super.key, required this.role});
+  const RoleHome({super.key, required this.role, this.email = ''});
 
   final Role role;
+  final String email;
 
   @override
   ConsumerState<RoleHome> createState() => _RoleHomeState();
@@ -40,12 +49,14 @@ class RoleHome extends ConsumerStatefulWidget {
 class _RoleHomeState extends ConsumerState<RoleHome> {
   int _tab = 0;
   int _draftGeneration = 0;
-  String? _selection;
+  final _selections = <int, String?>{};
+
+  String? get _selection => _selections[_tab];
 
   void _openCollection() {
     setState(() {
       _draftGeneration++;
-      _selection = null;
+      _selections[1] = null;
       _tab = 1;
     });
   }
@@ -53,13 +64,11 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
   void _switchTab(int index) {
     if (_tab == index) return;
     FocusScope.of(context).unfocus();
-    setState(() {
-      _selection = null;
-      _tab = index;
-    });
+    setState(() => _tab = index);
   }
 
-  void _select(String? id) => setState(() => _selection = id);
+  void _selectFor(int tab, String? id) =>
+      setState(() => _selections[tab] = id);
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +82,8 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
           ),
           CaseCollection(
             operator: false,
-            selected: _tab == 1 ? _selection : null,
-            onSelect: _select,
+            selected: _selections[1],
+            onSelect: (id) => _selectFor(1, id),
           ),
         ],
       ),
@@ -90,8 +99,8 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
             onSaved: _openCollection,
           ),
           InventoryCollection(
-            selected: _tab == 1 ? _selection : null,
-            onSelect: _select,
+            selected: _selections[1],
+            onSelect: (id) => _selectFor(1, id),
           ),
         ],
       ),
@@ -103,12 +112,12 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
         [
           CaseCollection(
             operator: true,
-            selected: _tab == 0 ? _selection : null,
-            onSelect: _select,
+            selected: _selections[0],
+            onSelect: (id) => _selectFor(0, id),
           ),
           InventoryCollection(
-            selected: _tab == 1 ? _selection : null,
-            onSelect: _select,
+            selected: _selections[1],
+            onSelect: (id) => _selectFor(1, id),
           ),
         ],
       ),
@@ -122,19 +131,43 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
             _ => 'Item details',
           }
         : destinations[_tab].$2;
+    final roleBadge = DecoratedBox(
+      key: const Key('active-role'),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.white38),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Text(
+          _roleLabels[widget.role]!,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
     return PopScope<void>(
       canPop: !showDetail,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && showDetail) _select(null);
+        if (!didPop && showDetail) _selectFor(_tab, null);
       },
       child: Scaffold(
         appBar: AppBar(
           title: Text(title),
           leading: showDetail
-              ? BackButton(onPressed: () => _select(null))
+              ? BackButton(onPressed: () => _selectFor(_tab, null))
               : null,
           bottom: const RailBand(),
           actions: [
+            Center(
+              child: widget.email.isEmpty
+                  ? roleBadge
+                  : Tooltip(message: widget.email, child: roleBadge),
+            ),
+            const SizedBox(width: 4),
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: TextButton.icon(

@@ -40,7 +40,9 @@ class OperatorReview extends ConsumerWidget {
       ),
     );
     if (itemId != null && context.mounted) {
-      await ref.read(actionsProvider.notifier).addCandidate(report.id, itemId);
+      await ref
+          .read(caseActionsProvider(report.id).notifier)
+          .addCandidate(itemId);
     }
   }
 
@@ -56,8 +58,8 @@ class OperatorReview extends ConsumerWidget {
     );
     if (data != null && context.mounted) {
       await ref
-          .read(actionsProvider.notifier)
-          .act(report.id, candidate.id, data);
+          .read(caseActionsProvider(report.id).notifier)
+          .act(candidate.id, data);
     }
   }
 
@@ -65,7 +67,7 @@ class OperatorReview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = candidatesProvider(report.id);
     final result = ref.watch(provider);
-    final action = ref.watch(actionsProvider);
+    final action = ref.watch(caseActionsProvider(report.id));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -106,11 +108,12 @@ class OperatorReview extends ConsumerWidget {
                   reportStatus: report.status,
                   busy: action.isLoading,
                   record: (action) => _record(context, ref, candidate, action),
-                  retry: (id) => ref.read(actionsProvider.notifier).act(
-                    report.id,
-                    candidate.id,
-                    {'action': 'retry_notification', 'notification_id': id},
-                  ),
+                  retry: (id) => ref
+                      .read(caseActionsProvider(report.id).notifier)
+                      .act(candidate.id, {
+                        'action': 'retry_notification',
+                        'notification_id': id,
+                      }),
                 ),
             ],
           ),
@@ -338,6 +341,7 @@ class _CandidateSearchState extends ConsumerState<CandidateSearch> {
   final _input = TextEditingController();
   String _query = '';
   String? _selectedId;
+  bool _previewPhoto = false;
 
   @override
   void dispose() {
@@ -350,6 +354,7 @@ class _CandidateSearchState extends ConsumerState<CandidateSearch> {
     setState(() {
       _query = _input.text.trim();
       _selectedId = null;
+      _previewPhoto = false;
     });
   }
 
@@ -378,7 +383,7 @@ class _CandidateSearchState extends ConsumerState<CandidateSearch> {
       scrollable: true,
       content: SizedBox(
         width: 460,
-        height: 340,
+        height: canAdd && _previewPhoto ? 520 : 360,
         child: Column(
           children: [
             TextField(
@@ -406,21 +411,54 @@ class _CandidateSearchState extends ConsumerState<CandidateSearch> {
                     itemCount: items.length,
                     itemBuilder: (_, index) {
                       final item = items[index];
+                      final category =
+                          categories[item.category] ?? item.category;
                       return ListTile(
                         selected: item.id == selectedId,
                         title: Text(itemTitle(item)),
                         subtitle: Text(
-                          '${journeyName(journeys, item.journeyId)}\n'
+                          '$category · ${journeyName(journeys, item.journeyId)}\n'
                           '${localTime(context, item.foundAt)} · ${item.storageLocation}',
                         ),
                         isThreeLine: true,
-                        onTap: () => setState(() => _selectedId = item.id),
+                        onTap: () => setState(() {
+                          if (_selectedId != item.id) {
+                            _selectedId = item.id;
+                            _previewPhoto = false;
+                          }
+                        }),
                       );
                     },
                   );
                 },
               ),
             ),
+            if (canAdd && selectedId != null) ...[
+              const Divider(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _previewPhoto = !_previewPhoto),
+                  icon: Icon(
+                    _previewPhoto
+                        ? Icons.visibility_off_outlined
+                        : Icons.photo_outlined,
+                  ),
+                  label: Text(_previewPhoto ? 'Hide photo' : 'Preview photo'),
+                ),
+              ),
+              if (_previewPhoto)
+                SizedBox(
+                  height: 220,
+                  child: SingleChildScrollView(
+                    child: ItemPhoto(
+                      key: ValueKey(selectedId),
+                      id: selectedId,
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
       ),

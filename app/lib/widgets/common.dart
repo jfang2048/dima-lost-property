@@ -10,6 +10,7 @@ const wideLayout = 600.0;
 String messageFor(Object error) => switch (error) {
   ApiException(:final message) => message,
   FormatException(:final message) => message,
+  String message => message,
   _ => 'Something went wrong. Try again.',
 };
 

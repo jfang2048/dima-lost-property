@@ -119,18 +119,19 @@ final storageLocationsProvider = FutureProvider.autoDispose<List<String>>(
 );
 
 final reportsProvider = AsyncNotifierProvider.autoDispose
-    .family<ReportList, List<LostReport>, String>(
+    .family<ReportList, List<LostReport>, (String, String)>(
       ReportList.new,
       retry: (_, _) => null,
     );
 
 class ReportList extends AsyncNotifier<List<LostReport>> {
-  ReportList(this.query);
-  final String query;
+  ReportList(this.search);
+  final (String, String) search;
 
   @override
-  Future<List<LostReport>> build() =>
-      ref.watch(apiProvider).reports(_token(ref), query: query);
+  Future<List<LostReport>> build() => ref
+      .watch(apiProvider)
+      .reports(_token(ref), query: search.$1, status: search.$2);
 }
 
 final inventoryProvider = AsyncNotifierProvider.autoDispose
@@ -205,26 +206,45 @@ class CaseActions extends AsyncNotifier<void> {
     await ref.read(apiProvider).addItem(_currentToken(ref), draft, photo);
     if (ref.mounted) ref.invalidate(inventoryProvider);
   });
+}
 
-  Future<bool> addCandidate(String reportId, String itemId) => _run(() async {
+final caseActionsProvider = AsyncNotifierProvider.autoDispose
+    .family<CaseReportActions, void, String>(CaseReportActions.new);
+
+class CaseReportActions extends AsyncNotifier<void> {
+  CaseReportActions(this.reportId);
+  final String reportId;
+
+  @override
+  void build() =>
+      ref.watch(sessionProvider.select((value) => value.value?.token));
+
+  Future<bool> _run(Future<void> Function() task) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    final result = await AsyncValue.guard(task);
+    if (ref.mounted) state = result;
+    return !result.hasError;
+  }
+
+  Future<bool> addCandidate(String itemId) => _run(() async {
     await ref
         .read(apiProvider)
         .addCandidate(_currentToken(ref), reportId, itemId);
     if (ref.mounted) ref.invalidate(candidatesProvider(reportId));
   });
 
-  Future<bool> act(String reportId, String candidateId, Json body) =>
-      _run(() async {
-        await ref
-            .read(apiProvider)
-            .candidateAction(_currentToken(ref), candidateId, body);
-        if (!ref.mounted) return;
-        ref.invalidate(candidatesProvider(reportId));
-        ref.invalidate(reportProvider(reportId));
-        ref.invalidate(reportsProvider);
-        ref.invalidate(inventoryProvider);
-        ref.invalidate(itemProvider);
-      });
+  Future<bool> act(String candidateId, Json body) => _run(() async {
+    await ref
+        .read(apiProvider)
+        .candidateAction(_currentToken(ref), candidateId, body);
+    if (!ref.mounted) return;
+    ref.invalidate(candidatesProvider(reportId));
+    ref.invalidate(reportProvider(reportId));
+    ref.invalidate(reportsProvider);
+    ref.invalidate(inventoryProvider);
+    ref.invalidate(itemProvider);
+  });
 }
 
 final photoSelectionProvider =

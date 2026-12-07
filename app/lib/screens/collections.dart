@@ -26,16 +26,25 @@ class CaseCollection extends ConsumerStatefulWidget {
 
 class _CaseCollectionState extends ConsumerState<CaseCollection> {
   String _query = '';
+  String _status = '';
 
   @override
   Widget build(BuildContext context) {
-    final provider = reportsProvider(_query);
+    final provider = reportsProvider((_query, _status));
     final result = ref.watch(provider);
     final journeys = ref.watch(journeysProvider).value;
     final selected = widget.selected;
+    void refreshSelected() {
+      if (selected != null) {
+        ref.invalidate(reportProvider(selected));
+        ref.invalidate(candidatesProvider(selected));
+      }
+    }
+
     final list = Column(
       children: [
         CollectionToolbar(
+          query: _query,
           searchLabel: widget.operator ? 'Search cases' : null,
           onSearch: (query) {
             setState(() => _query = query);
@@ -43,12 +52,28 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
           },
           onRefresh: () {
             ref.invalidate(provider);
-            if (selected != null) {
-              ref.invalidate(reportProvider(selected));
-              ref.invalidate(candidatesProvider(selected));
-            }
+            refreshSelected();
           },
         ),
+        if (widget.operator)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: DropdownButtonFormField<String>(
+              key: const Key('case-status-filter'),
+              initialValue: _status,
+              decoration: formField('Filter status'),
+              isExpanded: true,
+              items: [
+                const DropdownMenuItem(value: '', child: Text('All statuses')),
+                for (final entry in caseStatuses.entries)
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+              onChanged: (value) {
+                setState(() => _status = value ?? '');
+                widget.onSelect(null);
+              },
+            ),
+          ),
         Expanded(
           child: AsyncContent(
             result,
@@ -56,28 +81,45 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
             content: (reports) => reports.isEmpty
                 ? Center(
                     child: Text(
-                      _query.isEmpty ? 'No cases yet' : 'No cases found',
+                      _query.isEmpty && _status.isEmpty
+                          ? 'No cases yet'
+                          : 'No cases found',
                     ),
                   )
-                : ListView.separated(
-                    itemCount: reports.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, index) {
-                      final report = reports[index];
-                      return ListTile(
-                        selected: selected == report.id,
-                        title: Text(
-                          report.description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          '${journeyName(journeys, report.journeyId)}\n${caseStatuses[report.status] ?? report.status}',
-                        ),
-                        isThreeLine: true,
-                        onTap: () => widget.onSelect(report.id),
-                      );
+                : RefreshIndicator(
+                    onRefresh: () {
+                      refreshSelected();
+                      return ref.refresh(provider.future);
                     },
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: reports.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (_, index) {
+                        final report = reports[index];
+                        return ListTile(
+                          selected: selected == report.id,
+                          title: Text(
+                            report.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(journeyName(journeys, report.journeyId)),
+                              const SizedBox(height: 4),
+                              StatusBadge(
+                                caseStatuses[report.status] ?? report.status,
+                                state: report.status,
+                              ),
+                            ],
+                          ),
+                          isThreeLine: true,
+                          onTap: () => widget.onSelect(report.id),
+                        );
+                      },
+                    ),
                   ),
           ),
         ),
@@ -121,9 +163,17 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
     final provider = inventoryProvider((_query, category.value ?? ''));
     final result = ref.watch(provider);
     final selected = widget.selected;
+    void refreshSelected() {
+      if (selected != null) {
+        ref.invalidate(itemProvider(selected));
+        ref.invalidate(itemPhotoProvider(selected));
+      }
+    }
+
     final list = Column(
       children: [
         CollectionToolbar(
+          query: _query,
           searchLabel: 'Search inventory',
           onSearch: (query) {
             setState(() => _query = query);
@@ -131,10 +181,7 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
           },
           onRefresh: () {
             ref.invalidate(provider);
-            if (selected != null) {
-              ref.invalidate(itemProvider(selected));
-              ref.invalidate(itemPhotoProvider(selected));
-            }
+            refreshSelected();
           },
         ),
         Padding(
@@ -170,25 +217,40 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
             retry: () => ref.invalidate(provider),
             content: (items) => items.isEmpty
                 ? const Center(child: Text('No items found'))
-                : ListView.separated(
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, index) {
-                      final item = items[index];
-                      return ListTile(
-                        selected: selected == item.id,
-                        title: Text(
-                          itemTitle(item),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          '${item.storageLocation}\n${itemStatuses[item.status] ?? item.status}',
-                        ),
-                        isThreeLine: true,
-                        onTap: () => widget.onSelect(item.id),
-                      );
+                : RefreshIndicator(
+                    onRefresh: () {
+                      refreshSelected();
+                      return ref.refresh(provider.future);
                     },
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (_, index) {
+                        final item = items[index];
+                        return ListTile(
+                          selected: selected == item.id,
+                          title: Text(
+                            itemTitle(item),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.storageLocation),
+                              const SizedBox(height: 4),
+                              StatusBadge(
+                                itemStatuses[item.status] ?? item.status,
+                                state: item.status,
+                              ),
+                            ],
+                          ),
+                          isThreeLine: true,
+                          onTap: () => widget.onSelect(item.id),
+                        );
+                      },
+                    ),
                   ),
           ),
         ),
@@ -207,11 +269,13 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
 class CollectionToolbar extends StatefulWidget {
   const CollectionToolbar({
     super.key,
+    this.query = '',
     this.searchLabel,
     required this.onSearch,
     required this.onRefresh,
   });
 
+  final String query;
   final String? searchLabel;
   final ValueChanged<String> onSearch;
   final VoidCallback onRefresh;
@@ -221,7 +285,18 @@ class CollectionToolbar extends StatefulWidget {
 }
 
 class _CollectionToolbarState extends State<CollectionToolbar> {
-  final _query = TextEditingController();
+  late final _query = TextEditingController(text: widget.query);
+
+  @override
+  void didUpdateWidget(CollectionToolbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.query != oldWidget.query && _query.text != widget.query) {
+      _query.value = TextEditingValue(
+        text: widget.query,
+        selection: TextSelection.collapsed(offset: widget.query.length),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -234,6 +309,12 @@ class _CollectionToolbarState extends State<CollectionToolbar> {
     widget.onSearch(_query.text.trim());
   }
 
+  void _clear() {
+    FocusScope.of(context).unfocus();
+    _query.clear();
+    if (widget.query.isNotEmpty) widget.onSearch('');
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -241,17 +322,35 @@ class _CollectionToolbarState extends State<CollectionToolbar> {
       children: [
         if (widget.searchLabel != null)
           Expanded(
-            child: TextField(
-              controller: _query,
-              decoration: formField(widget.searchLabel!).copyWith(
-                suffixIcon: IconButton(
-                  tooltip: 'Search',
-                  onPressed: _search,
-                  icon: const Icon(Icons.search),
-                ),
-              ),
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _search(),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _query,
+              builder: (context, value, _) {
+                final canClear =
+                    value.text.isNotEmpty || widget.query.isNotEmpty;
+                return TextField(
+                  controller: _query,
+                  decoration: formField(widget.searchLabel!).copyWith(
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (canClear)
+                          IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: _clear,
+                            icon: const Icon(Icons.clear),
+                          ),
+                        IconButton(
+                          tooltip: 'Search',
+                          onPressed: _search,
+                          icon: const Icon(Icons.search),
+                        ),
+                      ],
+                    ),
+                  ),
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                );
+              },
             ),
           )
         else
@@ -424,12 +523,26 @@ class ItemDetail extends ConsumerWidget {
       content: (item) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: StatusBadge(
-              itemStatuses[item.status] ?? item.status,
-              state: item.status,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: StatusBadge(
+                    itemStatuses[item.status] ?? item.status,
+                    state: item.status,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Refresh item',
+                onPressed: () {
+                  ref.invalidate(provider);
+                  ref.invalidate(itemPhotoProvider(id));
+                },
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           ItemDescription(item: item),

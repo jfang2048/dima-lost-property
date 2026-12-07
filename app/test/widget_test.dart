@@ -95,7 +95,13 @@ Future<void> mount(
         case '/storage-locations':
           body = ['Milano Centrale office'];
         case '/reports':
-          body = [report];
+          final q = request.url.queryParameters['q'] ?? '';
+          final status = request.url.queryParameters['status'] ?? '';
+          final matchesQuery =
+              q.isEmpty ||
+              report['description']!.toLowerCase().contains(q.toLowerCase());
+          final matchesStatus = status.isEmpty || report['status'] == status;
+          body = matchesQuery && matchesStatus ? [report] : [];
         case '/reports/case-001':
           body = {
             ...report,
@@ -105,6 +111,34 @@ Future<void> mount(
             ],
           };
         case '/items':
+          body = [
+            {
+              'id': 'item-001',
+              'category': 'bag',
+              'description': 'Recovered green backpack',
+              'journey_id': 'demo-01',
+              'found_at': '2026-01-03T14:20:00Z',
+              'storage_location': 'Milano Centrale office',
+              'status': 'stored',
+            },
+          ];
+        case '/items/item-001':
+          body = {
+            'id': 'item-001',
+            'category': 'bag',
+            'description': 'Recovered green backpack',
+            'journey_id': 'demo-01',
+            'found_at': '2026-01-03T14:20:00Z',
+            'storage_location': 'Milano Centrale office',
+            'status': 'stored',
+          };
+        case '/items/item-001/photo':
+          return http.Response.bytes(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA1sAAAAASUVORK5CYII=',
+            ),
+            200,
+          );
         case '/reports/case-001/matches':
           body = [];
         default:
@@ -245,7 +279,67 @@ void main() {
     await tester.tap(history);
     await tester.pumpAndSettle();
     expect(find.text('Loss reported'), findsOneWidget);
+    expect(find.text('Operator'), findsOneWidget);
+
+    await tester.tap(find.text('Inventory'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recovered green backpack'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Refresh item'), findsOneWidget);
+    await tester.tap(find.byTooltip('Refresh item'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cases'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a case'), findsNothing);
+    expect(find.text('No suggested matches'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('case-status-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No cases found'), findsOneWidget);
   });
+
+  testWidgets(
+    'narrow search text survives opening details and clears with one tap',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await mount(tester, 'operator');
+      await tester.pumpAndSettle();
+
+      final searchField = find.widgetWithText(TextField, 'Search cases');
+      await tester.enterText(searchField, 'backpack');
+      await tester.tap(find.byTooltip('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('Green backpack'), findsOneWidget);
+
+      await tester.tap(find.text('Green backpack'));
+      await tester.pumpAndSettle();
+      expect(find.text('Match review'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(searchField).controller?.text,
+        'backpack',
+      );
+      expect(find.byTooltip('Clear search'), findsOneWidget);
+
+      await tester.enterText(searchField, 'missing');
+      await tester.tap(find.byTooltip('Search'));
+      await tester.pumpAndSettle();
+      expect(find.text('No cases found'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(searchField).controller?.text, isEmpty);
+      expect(find.text('Green backpack'), findsOneWidget);
+    },
+  );
 
   testWidgets('an open case follows the layout across the width breakpoint', (
     tester,

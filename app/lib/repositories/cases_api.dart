@@ -118,8 +118,15 @@ class CasesApi {
   Future<List<String>> storageLocations(String token) async =>
       (await _get('/storage-locations', token) as List).cast<String>();
 
-  Future<List<LostReport>> reports(String token, {String query = ''}) async =>
-      (await _get('/reports', token, {if (query.isNotEmpty) 'q': query})
+  Future<List<LostReport>> reports(
+    String token, {
+    String query = '',
+    String status = '',
+  }) async =>
+      (await _get('/reports', token, {
+                if (query.isNotEmpty) 'q': query,
+                if (status.isNotEmpty) 'status': status,
+              })
               as List)
           .map((item) => LostReport.fromJson(item as Json))
           .toList(growable: false);
