@@ -16,18 +16,63 @@ MATCH_FIELDS = (
 )
 
 
-def match_view(db, match, item):
+def match_view(db, match, item, notifications=None):
     result = {key: match[key] for key in MATCH_FIELDS}
     result["item"] = item_view(item)
-    result["notifications"] = [
-        dict(row)
-        for row in db.execute(
-            """SELECT id, kind, status, attempts FROM notifications
-            WHERE match_id = ? ORDER BY kind DESC""",
-            (match["id"],),
-        )
-    ]
+    if notifications is not None:
+        result["notifications"] = notifications
+    else:
+        result["notifications"] = [
+            dict(row)
+            for row in db.execute(
+                """SELECT id, kind, status, attempts FROM notifications
+                WHERE match_id = ? ORDER BY kind DESC""",
+                (match["id"],),
+            )
+        ]
     return result
+
+
+def matches_for_report(db, report_id):
+    matches = db.execute(
+        """SELECT matches.* FROM matches
+        JOIN found_items ON found_items.id = matches.found_item_id
+        WHERE matches.report_id = ?
+            AND (matches.status != 'suggested' OR found_items.status = 'stored')
+        ORDER BY matches.score DESC, matches.found_item_id""",
+        (report_id,),
+    ).fetchall()
+    if not matches:
+        return []
+    item_ids = tuple({row["found_item_id"] for row in matches})
+    item_placeholders = ",".join("?" for _ in item_ids)
+    items = {
+        row["id"]: row
+        for row in db.execute(
+            f"SELECT * FROM found_items WHERE id IN ({item_placeholders})",
+            item_ids,
+        )
+    }
+    match_ids = tuple(row["id"] for row in matches)
+    match_placeholders = ",".join("?" for _ in match_ids)
+    notifications = {match_id: [] for match_id in match_ids}
+    for row in db.execute(
+        f"""SELECT match_id, id, kind, status, attempts FROM notifications
+        WHERE match_id IN ({match_placeholders}) ORDER BY kind DESC""",
+        match_ids,
+    ):
+        notifications[row["match_id"]].append(
+            {key: row[key] for key in ("id", "kind", "status", "attempts")}
+        )
+    return [
+        match_view(
+            db,
+            row,
+            items[row["found_item_id"]],
+            notifications=notifications[row["id"]],
+        )
+        for row in matches
+    ]
 
 
 def lookup_match(db, match_id):

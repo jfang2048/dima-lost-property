@@ -45,7 +45,7 @@ from .notifications import configured_email, deliver
 from .photos import clean_photo
 from .timeline import case_timeline
 from .transit import catalog, router as transit_router
-from .workflow import change_status, lookup_match, match_view
+from .workflow import change_status, lookup_match, match_view, matches_for_report
 
 Authenticated = Annotated[dict, Depends(current_user)]
 Passenger = Annotated[dict, require_roles("passenger")]
@@ -284,16 +284,7 @@ def create_app(settings=None, email=None):
     def matches(report_id: str, user: Operator):
         with connection(app.state.settings) as db:
             readable_report(db, report_id, user)
-            rows = db.execute(
-                """SELECT matches.* FROM matches JOIN found_items ON found_items.id = matches.found_item_id
-                WHERE report_id = ? AND (matches.status != 'suggested' OR found_items.status = 'stored')
-                ORDER BY score DESC, found_item_id""",
-                (report_id,),
-            )
-            return [
-                match_view(db, row, lookup_item(db, row["found_item_id"]))
-                for row in rows
-            ]
+            return matches_for_report(db, report_id)
 
     @app.post("/reports/{report_id}/matches")
     def add_candidate(report_id: str, payload: MatchInput, user: Operator):
