@@ -40,8 +40,20 @@ class RoleHome extends ConsumerStatefulWidget {
 
 class _RoleHomeState extends ConsumerState<RoleHome> {
   int _tab = 0;
+  int _draftGeneration = 0;
 
-  void _openCollection() => setState(() => _tab = 1);
+  void _openCollection() {
+    setState(() {
+      _draftGeneration++;
+      _tab = 1;
+    });
+  }
+
+  void _switchTab(int index) {
+    if (_tab == index) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _tab = index);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +61,10 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
       Role.passenger => (
         [(Icons.edit_note, 'Report loss'), (Icons.folder_outlined, 'My cases')],
         [
-          Registration(onSaved: _openCollection),
+          Registration(
+            key: ValueKey(_draftGeneration),
+            onSaved: _openCollection,
+          ),
           const CaseCollection(operator: false),
         ],
       ),
@@ -59,7 +74,11 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
           (Icons.inventory_2_outlined, 'Inventory'),
         ],
         [
-          Registration(staff: true, onSaved: _openCollection),
+          Registration(
+            key: ValueKey(_draftGeneration),
+            staff: true,
+            onSaved: _openCollection,
+          ),
           const InventoryCollection(),
         ],
       ),
@@ -92,7 +111,7 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
           ? null
           : NavigationBar(
               selectedIndex: _tab,
-              onDestinationSelected: (index) => setState(() => _tab = index),
+              onDestinationSelected: _switchTab,
               destinations: [
                 for (final (icon, label) in destinations)
                   NavigationDestination(icon: Icon(icon), label: label),
@@ -105,7 +124,7 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
               NavigationRail(
                 selectedIndex: _tab,
                 labelType: NavigationRailLabelType.all,
-                onDestinationSelected: (index) => setState(() => _tab = index),
+                onDestinationSelected: _switchTab,
                 destinations: [
                   for (final (icon, label) in destinations)
                     NavigationRailDestination(
@@ -116,7 +135,9 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
               ),
               const VerticalDivider(width: 1),
             ],
-            Expanded(child: pages[_tab]),
+            Expanded(
+              child: IndexedStack(index: _tab, children: pages),
+            ),
           ],
         ),
       ),

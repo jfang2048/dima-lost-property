@@ -174,6 +174,46 @@ void main() {
     expect(find.text('Loss reported'), findsOneWidget);
   });
 
+  testWidgets('report drafts survive tab changes and clear after submission', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await mount(tester, 'passenger');
+    await tester.pumpAndSettle();
+    final description = find.byKey(const Key('description'));
+    final details = find.byKey(const Key('details'));
+    await tester.enterText(description, 'Draft backpack');
+    await tester.enterText(details, 'Blue stitching inside');
+    await tester.tap(find.text('My cases'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report loss').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Draft backpack'), findsOneWidget);
+    expect(find.text('Blue stitching inside'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bag').last);
+    await tester.pumpAndSettle();
+    final journey = find.byKey(const Key('journey'));
+    await tester.ensureVisible(journey);
+    await tester.tap(journey);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Milano Centrale to Como').last);
+    await tester.pumpAndSettle();
+    final submit = find.widgetWithText(FilledButton, 'Submit report');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report loss').last);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextFormField>(description).controller?.text, isEmpty);
+    expect(tester.widget<TextFormField>(details).controller?.text, isEmpty);
+  });
+
   testWidgets('operator uses rail and split case detail on tablet', (
     tester,
   ) async {

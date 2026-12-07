@@ -115,6 +115,7 @@ class _RegistrationState extends ConsumerState<Registration> {
             ),
           );
     if (!mounted || !saved) return;
+    if (widget.staff) ref.invalidate(photoSelectionProvider);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(widget.staff ? 'Item recorded' : 'Report submitted'),
