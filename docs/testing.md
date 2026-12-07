@@ -23,15 +23,19 @@ Run from the repository root. Start an Android emulator before the integration c
 
 For the walkthrough on two Android devices, follow the [live demo script](demo.md). The reference emulator profiles are API 36 Pixel phone and Pixel Tablet. Landscape and portrait checks exercise the width-based switch between a navigation bar and a navigation rail.
 
-## Backend results
+## Verified revision
 
-On Python 3.14.4, all 18 tests passed. The recorded coverage run measured 92% line coverage for server code, with 494 of 537 statements exercised. The tests cover time boundaries and ranking, distinct sessions and report privacy, private photo access and metadata removal, rejection and manual pairing, competing reservations, closure, delivery failure and retry, and retention. Ruff, Python compilation and dependency checks passed. Pytest reported an upstream Starlette warning about its `httpx` test client.
+The 7 December 2026 documentation check reran `./dima test` on Linux against the application at `fbd81cf`.
 
-A separate Uvicorn process started from a clean Python virtual environment with the pinned requirements. A real HTTP smoke test returned `200` from `/health`, signed a passenger in, loaded journey fixtures, rejected passenger inventory access with `403` and confirmed a revoked token returned `401`.
+| Check | Result | Coverage |
+| --- | --- | --- |
+| Python 3.14.4 backend | 24 passed | 608 of 669 statements (91%) |
+| Flutter 3.47.6 and Dart 3.13.5 | 8 passed, static analysis clean | 603 of 1,121 tracked lines (53.8%) |
+| Android API 36 Pixel emulator | Full return integration passed during the visual update | Separate native run |
 
-## Flutter results
+Backend tests cover matching, role isolation, private photos, rejected candidates, concurrent reservations, closure, delivery failures, retention, history and open-data refresh. Pytest reports an upstream warning about Starlette's `httpx` test client. Flutter tests cover narrow and wide layouts, form validation, retries, photo processing and expired schedule labels.
 
-On Flutter 3.47.6 and Dart 3.13.5, `flutter analyze` completed with no issues. Both `flutter test` and `flutter test --coverage` passed all seven tests. Flutter reported 49.5% line coverage (497 of 1,004 tracked lines). The tests exercise role navigation, wide list/detail behavior, required fields, loading and retry, photo picker cancellation and permission failure, time-zone serialization and image resizing and validation.
+A separate Uvicorn smoke test signed a passenger in, listed journeys and verified both inventory denial and token revocation.
 
 ## Launcher and macOS checks
 
@@ -43,13 +47,13 @@ The API 36 Pixel phone emulator passed the integration test over HTTP to a runni
 
 A separate walkthrough ran the app on the API 36 Pixel phone and Pixel Tablet emulator profiles, one at a time against the same API and data directory. The emulator sessions disconnected during concurrent operation, so the recorded walkthrough used sequential launches. The phone submitted the case and switched from bottom navigation in portrait to rail navigation in landscape. The tablet opened and cancelled the Android camera, then picked the synthetic JPEG in Android's system photo chooser. Staff uploaded it and retrieved it from inventory. The stored JPEG measured 800 × 1,200 pixels and contained zero EXIF fields. The tablet showed the rail and split case view in both orientations. The operator reviewed the 95/100 suggestion, recorded ownership verification and closed the case. During the ready-for-collection stage, the owner's HTTP session could read the instructions and a second passenger account got `404` for the case. After a fresh sign-in on the phone, the owner saw Closed and the collection instructions for that same case. The API independently returned the same passenger-visible fields. This walkthrough recorded simulated contact and collection outcomes.
 
-## Product enhancement checks
+## Public GTFS verification
 
-The updated suites passed 24 Python tests, 8 Flutter tests and Flutter static analysis. New coverage checks case-event ordering, legacy history, passenger permissions, GTFS cache preservation and imported-route acceptance. The Android emulator integration completed the full return workflow and checked the closed event in the passenger view. A live refresh of the attributed public archive succeeded. [Data and attribution](data-sources.md)
+An official Trenord archive was downloaded and parsed successfully. Tests also cover retention of the last successful snapshot on refresh failure and report creation against a journey imported from GTFS. [Data and attribution](data-sources.md)
 
 ## Milan-inspired visual refresh
 
-Checked the sign-in, report form, list and case history in the browser preview at 1,280 × 900 and 390 × 844 CSS pixels. The wide view uses a rail and split detail. The phone view uses bottom navigation and a separate case screen. The red, charcoal and status text pairs measured between 6.46:1 and 13.85:1 against their specified backgrounds. This was a targeted contrast and layout check. Flutter analysis, eight Flutter tests, 24 backend tests and the Android return walkthrough passed.
+Checked the sign-in, report form, list and case history in the browser preview at 1,280 × 900 and 390 × 844 CSS pixels. The wide view uses a rail and split detail. The phone view uses bottom navigation and a separate case screen. The red, charcoal and status text pairs measured between 6.46:1 and 13.85:1 against their specified backgrounds. This was a targeted contrast and layout check. [Visual design](../DESIGN.md)
 
 ## Remaining verification
 

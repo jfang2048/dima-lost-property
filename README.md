@@ -1,10 +1,12 @@
 # DIMA Lost Property
 
-A mobile prototype for Politecnico di Milano’s DIMA course and the Trenord Lost Property brief. Passengers report a loss and track their own cases. Staff register recovered items with photos. An operator reviews suggested matches, verifies ownership and records the physical return.
+A mobile prototype for Politecnico di Milano’s DIMA course and the Trenord Lost Property brief. Passengers report a loss and track their own cases. Staff register recovered items with photos. An operator reviews suggested matches, verifies ownership and records the physical return. Passengers see a dated case history and collection instructions for their own reports.
 
 ## Browser preview
 
-With Python and Flutter installed, run `./dima web` and open [the local preview](http://127.0.0.1:8000/preview/) in Chrome. The preview launches the same Flutter interface with a temporary API, synthetic accounts and simulated email. It needs no Android SDK or emulator. Stop it with Ctrl+C. Resize the browser to see the phone and tablet layouts. On the staff form, use the browser file picker to select `app/assets/demo-backpack.jpg`.
+The browser preview uses the same Flutter interface, including the Milan-inspired rail colors, Titillium Web and responsive navigation. With Python and Flutter installed, run `./dima web` and open [the local preview](http://127.0.0.1:8000/preview/). For a port conflict, run `DIMA_PORT=8012 ./dima web` and open the URL printed by the command.
+
+Each preview has a temporary API, synthetic accounts and simulated email. Resize the browser to see the phone and tablet layouts. Sign in as staff and choose `app/assets/demo-backpack.jpg` to try the photo upload. Stop with Ctrl+C. [Visual design and font sources](DESIGN.md)
 
 ## Android quick start on macOS and Linux
 
@@ -76,14 +78,19 @@ Sign in as the configured passenger, create a report and run the [live demo](doc
 
 `.venv/bin/python -m server.cleanup` previews closed cases eligible for deletion after 30 days. With the API stopped and `DIMA_DATA_DIR` set to the intended dataset, `.venv/bin/python -m server.cleanup --apply` deletes eligible records and associated photos. Apply this policy to real data only with project-contact approval.
 
+## Course materials
+
+- [Editable presentation](docs/presentation.pptx) and [live demo script](docs/demo.md)
+- [Design and course traceability](docs/design.md) and [test evidence](docs/testing.md)
+- [Product research](docs/product-research.md) and [rail data attribution](docs/data-sources.md)
+
 ## Files
 
 ```text
 dima       Setup, test, browser preview and Android demo command
-app/       Flutter app, Android runner, widget tests and native integration tests
+app/       Flutter app, Android runner, local fonts, demo photo and tests
 server/    FastAPI routes, SQLite schema, authorisation, matching, email and tests
-docs/      Design, results, demo script, synthetic photo and presentation
+docs/      Design, research, data sources, test evidence, demo and presentation
+DESIGN.md  Visual design decisions and references
 AGENTS.md  Project implementation brief
 ```
-
-[Visual design and sources](DESIGN.md) · [Design and course traceability](docs/design.md) · [Test campaign](docs/testing.md) · [Demo script](docs/demo.md) · [Product research](docs/product-research.md)

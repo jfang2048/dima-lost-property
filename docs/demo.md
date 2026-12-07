@@ -4,7 +4,7 @@ Use the [short presentation](presentation.pptx) to introduce the problem and des
 
 ## Rehearsal setup
 
-Start one Android emulator and run `./dima demo` from the repository root. The command starts the API with a fresh case database and simulated email, copies the synthetic photo to Photos and launches the app. Switch accounts using **Sign out**.
+Start one Android emulator and run `./dima demo` from the repository root for the classroom demo. The command starts the API with a fresh case database and simulated email, copies the synthetic photo to Photos and launches the app. Switch accounts using **Sign out**.
 
 For a second emulator, keep the first demo session running and launch `./dima app SECOND_DEVICE_ID` in another terminal. If staff uses the second device, copy the photo to it:
 
@@ -13,7 +13,7 @@ adb -s SECOND_DEVICE_ID push app/assets/demo-backpack.jpg /sdcard/Download/dima-
 adb -s SECOND_DEVICE_ID shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/dima-demo-backpack.jpg
 ```
 
-Open Downloads in the photo chooser if the photo is absent from Recents. The image is fictional and was created with OpenAI ImageGen. Every default account uses the password `DemoPass2026!`. [Setup and troubleshooting](../README.md)
+Open Downloads in the photo chooser if the photo is absent from Recents. The [synthetic photo](../app/assets/demo-backpack.jpg) was created with OpenAI ImageGen. Every default account uses the password `DemoPass2026!`. [Setup and troubleshooting](../README.md)
 
 | Device | Role | Account |
 | --- | --- | --- |
@@ -21,9 +21,11 @@ Open Downloads in the photo chooser if the photo is absent from Recents. The ima
 | Tablet | Staff, then operator | `staff@example.test`, then `operator@example.test` |
 | Either | Second passenger for the privacy check | `passenger2@example.test` |
 
+For a browser rehearsal, run `./dima web`, open the printed preview URL and use the same accounts. On the staff form choose the photo file from the repository. Use a phone-width viewport for bottom navigation and a wider viewport for the rail and split details.
+
 ## Complete return
 
-Use yesterday's date for the report and find. Select **Milano Centrale → Como S. Giovanni** and the **Bag** category in both forms.
+Use yesterday's date for the report and find. Select **Milano Centrale → Como S. Giovanni** and **Bag** in both forms. The red header band identifies the active screen and the form headings identify the fields for each task.
 
 | Stage | Action | What to show |
 | --- | --- | --- |
@@ -33,9 +35,9 @@ Use yesterday's date for the report and find. Select **Milano Centrale → Como 
 | Verification | Give a fictional passenger response that identifies the blue star. Select **Verify ownership**. Enter `Passenger identified the blue star in the inner pocket` under **Private verification note** and `Collect at the Milano Centrale office, 09:00–17:00` under **Collection instructions**. Select **Save verification**. | On the phone, open **Case details** and use **Refresh status**. Show **Ready for collection** and the collection instructions. |
 | Closure | On the tablet, select **Confirm return** after acting out the handover and confirm with **Close case**. Use **Refresh status** on the phone. | The case shows **Closed**. In **Case history**, show the report, review, collection and closure milestones. |
 
-Rotate the tablet in **Cases** to show the navigation rail and list/detail layout. On the phone, show bottom navigation in portrait. After choosing a photo, look for preparation progress. Use a larger synthetic image for a responsiveness check if the fixture processes too quickly to observe. Image preparation runs on a Dart isolate after the picker returns.
+Rotate the tablet in **Cases** to show the navigation rail and list/detail layout. On the phone, show bottom navigation in portrait, then open a case and read its status label and history. After choosing a photo, look for preparation progress. Use a larger synthetic image for a responsiveness check if the fixture processes too quickly to observe. Image preparation runs on a Dart isolate after the picker returns.
 
-To show where the public journey choices come from, run `./dima transit refresh` before starting the demo. Select S3 or R17 on the report form and show the schedule date. Use the original synthetic journey for the scripted return workflow. [Data sources and attribution](data-sources.md)
+To show where the public journey choices come from, run `./dima transit refresh` before starting the demo. Select S3 or R17 on the report form and show the schedule date. Return to the original synthetic journey for the scripted workflow so a rehearsal can run offline after setup. [Data sources and attribution](data-sources.md)
 
 ## Negative case and delivery evidence
 

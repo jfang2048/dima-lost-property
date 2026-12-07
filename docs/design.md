@@ -1,6 +1,6 @@
 # Design
 
-This Politecnico di Milano DIMA prototype connects passenger loss reports to staff records of recovered items. An operator checks ownership and records the physical return. The development dataset uses synthetic people, journeys, storage locations and photos. The prototype assumes staff can identify an applicable journey and record where they stored the item. Trenord’s current process, digitisation, remaining needs and approval for real data remain to be confirmed with the project contact.
+This Politecnico di Milano DIMA prototype connects passenger loss reports to staff records of recovered items. An operator checks ownership and records the physical return. The default demo uses synthetic people, cases and photos. Official rail line and collection point names provide reference information. The prototype assumes staff can identify an applicable journey and record where they stored the item. Trenord’s current process, digitisation, remaining needs and approval for real data remain to be confirmed with the project contact.
 
 ## Architecture
 
@@ -8,18 +8,23 @@ This Politecnico di Milano DIMA prototype connects passenger loss reports to sta
 flowchart LR
     W[Flutter widgets] --> P[Riverpod notifiers]
     P --> R[Repositories]
-    R --> J[Local preference JSON]
+    R --> J[Native preference JSON]
     R --> C[Camera and gallery]
     R --> I[Dart photo isolate]
     R --> H[FastAPI HTTP API]
     H --> S[(SQLite)]
+    H --> T[Local GTFS-derived catalog]
+    G[Trenord static GTFS] --> U[Refresh command]
+    U --> T
     H --> F[Private photo directory]
     H --> E[Resend email API]
 ```
 
 Widgets handle form input and navigation. Riverpod holds shared session and remote state with explicit loading, success and error states. The repositories perform HTTP, device access and settings persistence. Immutable client models encode requests and parse response data. The server validates every action and remains the source of truth for cases, candidate matches, authorisation and notifications. It uses parameterised SQLite queries and a separate private filesystem directory for photos.
 
-Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. The camera or gallery opens in response to a staff action. Native Dart image resizing and compression run in a worker isolate. The worker applies image orientation, fits within 1,200 pixels on the longest side and encodes a fresh JPEG. Picker calls, UI and asynchronous network requests remain on the main isolate. This boundary lets the app render progress while the worker performs CPU-bound image processing.
+Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. A consistent red band locates the active screen. The project bundles Titillium Web and pairs case status colors with text. [Visual design and references](../DESIGN.md)
+
+Camera and gallery access start with a staff action. The native worker isolate applies orientation, fits the image within 1,200 pixels on the longest side and encodes a fresh JPEG while the main isolate can render progress. The browser preview uses its file picker and runs photo processing on the browser's main thread. FastAPI serves the preview build at `/preview/` alongside its API when launched with `./dima web`.
 
 ## Access and data
 
@@ -29,16 +34,17 @@ Below 600 logical pixels, the user navigates with a bottom bar and opens details
 | Staff | Register recovered items and search and view inventory and private photos. |
 | Operator | Search cases and inventory, view private case details and photos, review matches, manage returns and retry notifications. |
 
-A user record carries the role and salted password hash. The server issues opaque, expiring bearer tokens and stores their hashes. The client keeps its token in memory and signs in again after restart. Logout revokes the token. The app stores the inventory category preference in its local `preferences.json`. Drafts and sign-in state live in memory for the active process. Report responses for passengers omit private distinguishing details, inventory and verification notes. Item photo routes check the same server-side roles as inventory. Uploads are bounded and decoded, re-encoded to remove metadata, and saved under server-generated paths. All timestamps include a timezone and are normalised before comparison.
+A user record carries the role and salted password hash. The server issues opaque, expiring bearer tokens and stores their hashes. The client keeps its token in memory and signs in again after restart. Logout revokes the token. Android stores the inventory category preference in local `preferences.json`. The browser retains the selection in app state for the current session. Drafts and sign-in state live in memory for the active process. Report responses for passengers omit private distinguishing details, inventory and verification notes. Item photo routes check the same server-side roles as inventory. Uploads are bounded and decoded, re-encoded to remove metadata, and saved under server-generated paths. All timestamps include a timezone and are normalised before comparison.
 
-`LostReport` binds a passenger to the reported item, a fixture journey, time and private information. `FoundItem` binds a registration to staff, a journey, time, storage and photo. `Match` relates one report and one item, with a unique pair constraint. SQLite foreign keys preserve those relations. A separate notification record keeps delivery state and attempt counts out of the case lifecycle.
+`LostReport` binds a passenger to the reported item, a catalog journey, time and private information. `FoundItem` binds a registration to staff, a journey, time, storage and photo. `Match` relates one report and one item, with a unique pair constraint. SQLite foreign keys preserve those relations. A separate notification record keeps delivery state and attempt counts out of the case lifecycle.
 
 ## HTTP interface
 
 | Routes | Use |
 | --- | --- |
 | `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` | Start, inspect and revoke a session. |
-| `GET /journeys`, `GET /storage-locations` | Read authorised fixture choices. |
+| `GET /journeys`, `GET /storage-locations` | Read authorised journey and collection point choices. |
+| `GET /transit/source` | Read the open transit source attribution, snapshot dates and freshness. |
 | `GET /reports`, `POST /reports`, `GET /reports/{id}` | Read case lists and details or submit a passenger report. |
 | `GET /items`, `POST /items`, `GET /items/{id}`, `GET /items/{id}/photo` | Search inventory, submit a photo and item as multipart form data, and access private details. |
 | `GET /reports/{id}/matches`, `POST /reports/{id}/matches`, `POST /matches/{id}/actions` | List or add candidates and advance the return workflow. |
@@ -61,7 +67,7 @@ A ranked suggestion leaves the report open. The operator contacts the passenger,
 
 ## Suggestion ranking
 
-A report and a recovered item are eligible when they share the category and fixture journey and their timestamps differ by at most the configured window. The default window is 72 hours, with the boundary included. Eligible stored items are ranked using a score out of 100.
+A report and a recovered item are eligible when they share the category and journey ID and their timestamps differ by at most the configured window. The default window is 72 hours, with the boundary included. Eligible stored items are ranked using a score out of 100.
 
 ```text
 round(40 + 35 × (1 − elapsedHours / windowHours) + 25 × keywordJaccard)
@@ -71,7 +77,7 @@ Keyword Jaccard uses the public descriptions. It is the number of shared normali
 
 ## Private case history
 
-Case creation and status changes append timestamped events in the same SQLite transaction. The details endpoint shows the owner and operators only the event type and time. The passenger's history follows submission, review, reopening, readiness and closure. An older database supplies its recorded submission and latest non-open state without filling in intermediate events.
+Case creation and status changes append timestamped events in the same SQLite transaction. The details endpoint returns the event type and time to the case owner and operators. The passenger's history follows submission, review, reopening, readiness and closure. An older database supplies its recorded submission and latest non-open state without filling in intermediate events.
 
 ## Public rail reference
 
@@ -92,4 +98,4 @@ A contact notification and a collection notification expose the minimum passenge
 | Lab 4 | Narrow and wide layouts at the 600-logical-pixel threshold. |
 | Lab 5 | Four layers, persistent preferences, action-triggered photo access and overrideable repositories. |
 
-[Testing evidence](testing.md) · [Live demonstration](demo.md)
+[Testing evidence](testing.md) · [Live demonstration](demo.md) · [Course presentation](presentation.pptx)
