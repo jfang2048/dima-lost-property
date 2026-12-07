@@ -24,6 +24,8 @@ Widgets handle form input and navigation. Riverpod holds shared session and remo
 
 Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. Per-tab selection keeps each tab's open case or inventory item across tab switches and layout resizing. The narrow detail returns to its list with Back while preserving any active search filter. Unsubmitted form values and selected photos survive tab changes in the active session. The header displays the active role alongside a consistent red band, and list rows pair status badges with text. [Visual design and references](../DESIGN.md)
 
+Collections load when their tab is first opened. Returning to a collection refreshes its list and any selected detail, so changes from another device become visible. After a temporary connection or server failure, the list keeps its previous rows and displays a retry action.
+
 Camera and gallery access start with a staff action. The native worker isolate applies orientation, fits the image within 1,200 pixels on the longest side and encodes a fresh JPEG while the main isolate can render progress. The browser preview uses its file picker and runs photo processing on the browser's main thread. FastAPI serves the preview build at `/preview/` alongside its API when launched with `./dima web`.
 
 ## Access and data
@@ -63,7 +65,7 @@ stateDiagram-v2
     Closed --> [*]
 ```
 
-A ranked suggestion leaves the report open. The operator contacts the passenger, compares distinguishing details and checks the physical item before verification. A rejected pair stays rejected. Verifying a match reserves the item in the same transaction, records collection instructions and exposes them to the passenger. The close action confirms the physical handover and moves both case and item to a final state. The server rejects invalid transitions and guards against two active returns for the same item or report.
+A ranked suggestion leaves the report open. The operator can reject an incorrect suggestion before contacting the passenger. The case stays open, other candidates remain available, and the passenger receives no email or case-history entry for that action. The operator contacts the passenger, compares distinguishing details and checks the physical item before verification. A rejected pair stays rejected. Verifying a match reserves the item in the same transaction, records collection instructions and exposes them to the passenger. The close action confirms the physical handover and moves both case and item to a final state. The server rejects invalid transitions and guards against two active returns for the same item or report.
 
 ## Suggestion ranking
 
