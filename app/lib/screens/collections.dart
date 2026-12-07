@@ -77,7 +77,11 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
         Expanded(
           child: AsyncContent(
             result,
-            retry: () => ref.invalidate(provider),
+            retainDataOnError: true,
+            retry: () {
+              ref.invalidate(provider);
+              refreshSelected();
+            },
             content: (reports) => reports.isEmpty
                 ? Center(
                     child: Text(
@@ -216,7 +220,11 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
         Expanded(
           child: AsyncContent(
             result,
-            retry: () => ref.invalidate(provider),
+            retainDataOnError: true,
+            retry: () {
+              ref.invalidate(provider);
+              refreshSelected();
+            },
             content: (items) => items.isEmpty
                 ? const Center(child: Text('No items found'))
                 : RefreshIndicator(

@@ -174,42 +174,45 @@ Future<void> mount(
 }
 
 void main() {
-  testWidgets('failed list refreshes display a retry and recover', (
-    tester,
-  ) async {
-    var offline = false;
-    await mount(tester, 'operator', collectionsOffline: () => offline);
-    await tester.pumpAndSettle();
-
-    for (final (tab, item) in [
-      ('Cases', 'Green backpack'),
-      ('Inventory', 'Recovered green backpack'),
-    ]) {
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationRail),
-          matching: find.text(tab),
-        ),
-      );
+  testWidgets(
+    'failed list refreshes retain rows, display a retry and recover',
+    (tester) async {
+      var offline = false;
+      await mount(tester, 'operator', collectionsOffline: () => offline);
       await tester.pumpAndSettle();
-      expect(find.text(item), findsOneWidget);
 
-      offline = true;
-      unawaited(
-        tester
-            .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
-            .show(),
-      );
-      await tester.pump();
-      await tester.pumpAndSettle();
-      expect(find.text('Connection lost'), findsOneWidget);
+      for (final (tab, item) in [
+        ('Cases', 'Green backpack'),
+        ('Inventory', 'Recovered green backpack'),
+      ]) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationRail),
+            matching: find.text(tab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(item), findsOneWidget);
 
-      offline = false;
-      await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
-      expect(find.text(item), findsOneWidget);
-    }
-  });
+        offline = true;
+        unawaited(
+          tester
+              .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+              .show(),
+        );
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(find.text('Connection lost'), findsOneWidget);
+        expect(find.text(item), findsOneWidget);
+
+        offline = false;
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(find.text(item), findsOneWidget);
+        expect(find.text('Connection lost'), findsNothing);
+      }
+    },
+  );
 
   testWidgets('passenger uses phone navigation and validates required fields', (
     tester,

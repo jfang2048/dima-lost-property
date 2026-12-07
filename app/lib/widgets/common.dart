@@ -44,18 +44,30 @@ class AsyncContent<T> extends StatelessWidget {
     super.key,
     required this.content,
     required this.retry,
+    this.retainDataOnError = false,
   });
 
   final AsyncValue<T> value;
   final Widget Function(T data) content;
   final VoidCallback retry;
+  final bool retainDataOnError;
 
   @override
-  Widget build(BuildContext context) => value.when(
-    loading: () => const Center(child: CircularProgressIndicator()),
-    error: (error, _) => Center(child: ErrorPanel(error, retry: retry)),
-    data: content,
-  );
+  Widget build(BuildContext context) {
+    if (retainDataOnError && value.hasValue) {
+      return Column(
+        children: [
+          if (value.hasError) ErrorPanel(value.error!, retry: retry),
+          Expanded(child: content(value.requireValue)),
+        ],
+      );
+    }
+    return value.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => Center(child: ErrorPanel(error, retry: retry)),
+      data: content,
+    );
+  }
 }
 
 class FormPane extends StatelessWidget {
