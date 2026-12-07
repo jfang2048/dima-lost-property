@@ -22,7 +22,7 @@ flowchart LR
 
 Widgets handle form input and navigation. Riverpod holds shared session and remote state with explicit loading, success and error states. The repositories perform HTTP, device access and settings persistence. Immutable client models encode requests and parse response data. The server validates every action and remains the source of truth for cases, candidate matches, authorisation and notifications. It uses parameterised SQLite queries and a separate private filesystem directory for photos.
 
-Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. A consistent red band locates the active screen. The project bundles Titillium Web and pairs case status colors with text. [Visual design and references](../DESIGN.md)
+Below 600 logical pixels, the user navigates with a bottom bar and opens details as a separate page. Wider screens use a rail and support simultaneous list and detail panes. A single local selection keeps the same case or inventory item open when resizing. The narrow detail returns to its list with Back. Unsubmitted form values and selected photos survive tab changes in the active session. A consistent red band locates the active screen. The project bundles Titillium Web and pairs case status colors with text. [Visual design and references](../DESIGN.md)
 
 Camera and gallery access start with a staff action. The native worker isolate applies orientation, fits the image within 1,200 pixels on the longest side and encodes a fresh JPEG while the main isolate can render progress. The browser preview uses its file picker and runs photo processing on the browser's main thread. FastAPI serves the preview build at `/preview/` alongside its API when launched with `./dima web`.
 
@@ -34,7 +34,7 @@ Camera and gallery access start with a staff action. The native worker isolate a
 | Staff | Register recovered items and search and view inventory and private photos. |
 | Operator | Search cases and inventory, view private case details and photos, review matches, manage returns and retry notifications. |
 
-A user record carries the role and salted password hash. The server issues opaque, expiring bearer tokens and stores their hashes. The client keeps its token in memory and signs in again after restart. Logout revokes the token. Android stores the inventory category preference in local `preferences.json`. The browser retains the selection in app state for the current session. Drafts and sign-in state live in memory for the active process. Report responses for passengers omit private distinguishing details, inventory and verification notes. Item photo routes check the same server-side roles as inventory. Uploads are bounded and decoded, re-encoded to remove metadata, and saved under server-generated paths. All timestamps include a timezone and are normalised before comparison.
+A user record carries the role and salted password hash. The server issues opaque, expiring bearer tokens and stores their hashes. The client keeps its token in memory and signs in again after restart. Logout clears local access immediately and requests server-side revocation. An authenticated 401 clears the session that sent it and closes protected screens and dialogs. A response for an older session cannot clear a newer one. Android stores the inventory category preference in local `preferences.json`. The browser retains the selection in app state for the current session. Drafts and sign-in state live in memory for the active process. Report responses for passengers omit private distinguishing details, inventory and verification notes. Item photo routes check the same server-side roles as inventory. The authorised fullscreen viewer reuses the loaded bytes and supports zoom and pan. Uploads are bounded and decoded, re-encoded to remove metadata, and saved under server-generated paths. All timestamps include a timezone and are normalised before comparison.
 
 `LostReport` binds a passenger to the reported item, a catalog journey, time and private information. `FoundItem` binds a registration to staff, a journey, time, storage and photo. `Match` relates one report and one item, with a unique pair constraint. SQLite foreign keys preserve those relations. A separate notification record keeps delivery state and attempt counts out of the case lifecycle.
 
@@ -73,11 +73,11 @@ A report and a recovered item are eligible when they share the category and jour
 round(40 + 35 × (1 − elapsedHours / windowHours) + 25 × keywordJaccard)
 ```
 
-Keyword Jaccard uses the public descriptions. It is the number of shared normalised keywords divided by the number of distinct keywords across the two descriptions. Empty descriptions supply no text similarity. Ties use the item ID in ascending order. The operator can search inventory and manually add a plausible candidate when the automatic filter yields none.
+Keyword Jaccard uses the public descriptions. It is the number of shared normalised keywords divided by the number of distinct keywords across the two descriptions. Empty descriptions supply no text similarity. Ties use the item ID in ascending order. The operator can search inventory and manually add a plausible candidate when the automatic filter yields none. Manual results show the journey, time and storage location. Selecting a result previews its context before the explicit Add candidate action.
 
 ## Private case history
 
-Case creation and status changes append timestamped events in the same SQLite transaction. The details endpoint returns the event type and time to the case owner and operators. The passenger's history follows submission, review, reopening, readiness and closure. An older database supplies its recorded submission and latest non-open state without filling in intermediate events.
+Case creation and status changes append timestamped events in the same SQLite transaction. The details endpoint returns the event type and time to the case owner and operators. The passenger's history follows submission, review, reopening, readiness and closure. Operators can expand the same milestones after the match actions. An older database supplies its recorded submission and latest non-open state without filling in intermediate events.
 
 ## Public rail reference
 

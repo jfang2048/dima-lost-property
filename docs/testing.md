@@ -25,15 +25,16 @@ For the walkthrough on two Android devices, follow the [live demo script](demo.m
 
 ## Verified revision
 
-The 7 December 2026 documentation check reran `./dima test` on Linux against the application at `fbd81cf`.
+The 7 December 2026 review check reran both suites on Linux with the application at `18bdd45`. The presentation's test slide records the earlier visual-update snapshot at `fbd81cf`.
 
 | Check | Result | Coverage |
 | --- | --- | --- |
 | Python 3.14.4 backend | 24 passed | 608 of 669 statements (91%) |
-| Flutter 3.47.6 and Dart 3.13.5 | 8 passed, static analysis clean | 603 of 1,121 tracked lines (53.8%) |
-| Android API 36 Pixel emulator | Full return integration passed during the visual update | Separate native run |
+| Flutter 3.47.6 and Dart 3.13.5 | 19 passed, static analysis clean | 834 of 1,195 tracked lines (69.8%) |
+| Android API 36 Pixel emulator | Full return integration passed after the review changes | Separate native run |
+| Flutter web preview | Debug build for `/preview/` completed | Build check |
 
-Backend tests cover matching, role isolation, private photos, rejected candidates, concurrent reservations, closure, delivery failures, retention, history and open-data refresh. Pytest reports an upstream warning about Starlette's `httpx` test client. Flutter tests cover narrow and wide layouts, form validation, retries, photo processing and expired schedule labels.
+Backend tests cover matching, role isolation, private photos, rejected candidates, concurrent reservations, closure, delivery failures, retention, history and open-data refresh. Pytest reports an upstream warning about Starlette's `httpx` test client. Flutter tests also cover logout while offline, current and stale 401 responses, protected dialog removal, draft and photo retention, selection across the 600 px breakpoint, photo zoom, candidate confirmation and operator history. [Review decisions](improvement-review.md)
 
 A separate Uvicorn smoke test signed a passenger in, listed journeys and verified both inventory denial and token revocation.
 

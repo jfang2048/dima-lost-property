@@ -82,7 +82,7 @@ Sign in as the configured passenger, create a report and run the [live demo](doc
 
 - [Editable presentation](docs/presentation.pptx) and [live demo script](docs/demo.md)
 - [Design and course traceability](docs/design.md) and [test evidence](docs/testing.md)
-- [Product research](docs/product-research.md) and [rail data attribution](docs/data-sources.md)
+- [Product research](docs/product-research.md), [rail data attribution](docs/data-sources.md) and [review decisions](docs/improvement-review.md)
 
 ## Files
 
