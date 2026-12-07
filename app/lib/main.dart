@@ -41,10 +41,12 @@ class RoleHome extends ConsumerStatefulWidget {
 class _RoleHomeState extends ConsumerState<RoleHome> {
   int _tab = 0;
   int _draftGeneration = 0;
+  String? _selection;
 
   void _openCollection() {
     setState(() {
       _draftGeneration++;
+      _selection = null;
       _tab = 1;
     });
   }
@@ -52,8 +54,13 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
   void _switchTab(int index) {
     if (_tab == index) return;
     FocusScope.of(context).unfocus();
-    setState(() => _tab = index);
+    setState(() {
+      _selection = null;
+      _tab = index;
+    });
   }
+
+  void _select(String? id) => setState(() => _selection = id);
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +72,11 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
             key: ValueKey(_draftGeneration),
             onSaved: _openCollection,
           ),
-          const CaseCollection(operator: false),
+          CaseCollection(
+            operator: false,
+            selected: _tab == 1 ? _selection : null,
+            onSelect: _select,
+          ),
         ],
       ),
       Role.staff => (
@@ -79,7 +90,10 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
             staff: true,
             onSaved: _openCollection,
           ),
-          const InventoryCollection(),
+          InventoryCollection(
+            selected: _tab == 1 ? _selection : null,
+            onSelect: _select,
+          ),
         ],
       ),
       Role.operator => (
@@ -87,58 +101,85 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
           (Icons.fact_check_outlined, 'Cases'),
           (Icons.inventory_2_outlined, 'Inventory'),
         ],
-        [const CaseCollection(operator: true), const InventoryCollection()],
-      ),
-    };
-    final wide = MediaQuery.sizeOf(context).width >= wideLayout;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(destinations[_tab].$2),
-        bottom: const RailBand(),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              onPressed: ref.read(sessionProvider.notifier).signOut,
-              icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
-            ),
+        [
+          CaseCollection(
+            operator: true,
+            selected: _tab == 0 ? _selection : null,
+            onSelect: _select,
+          ),
+          InventoryCollection(
+            selected: _tab == 1 ? _selection : null,
+            onSelect: _select,
           ),
         ],
       ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: _switchTab,
-              destinations: [
-                for (final (icon, label) in destinations)
-                  NavigationDestination(icon: Icon(icon), label: label),
-              ],
+    };
+    final wide = MediaQuery.sizeOf(context).width >= wideLayout;
+    final showDetail = !wide && _selection != null;
+    final title = showDetail
+        ? switch (widget.role) {
+            Role.passenger => 'Case details',
+            Role.operator when _tab == 0 => 'Match review',
+            _ => 'Item details',
+          }
+        : destinations[_tab].$2;
+    return PopScope<void>(
+      canPop: !showDetail,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && showDetail) _select(null);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(title),
+          leading: showDetail
+              ? BackButton(onPressed: () => _select(null))
+              : null,
+          bottom: const RailBand(),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: ref.read(sessionProvider.notifier).signOut,
+                icon: const Icon(Icons.logout),
+                label: const Text('Sign out'),
+              ),
             ),
-      body: SafeArea(
-        child: Row(
-          children: [
-            if (wide) ...[
-              NavigationRail(
+          ],
+        ),
+        bottomNavigationBar: wide || showDetail
+            ? null
+            : NavigationBar(
                 selectedIndex: _tab,
-                labelType: NavigationRailLabelType.all,
                 onDestinationSelected: _switchTab,
                 destinations: [
                   for (final (icon, label) in destinations)
-                    NavigationRailDestination(
-                      icon: Icon(icon),
-                      label: Text(label),
-                    ),
+                    NavigationDestination(icon: Icon(icon), label: label),
                 ],
               ),
-              const VerticalDivider(width: 1),
+        body: SafeArea(
+          child: Row(
+            children: [
+              if (wide) ...[
+                NavigationRail(
+                  selectedIndex: _tab,
+                  labelType: NavigationRailLabelType.all,
+                  onDestinationSelected: _switchTab,
+                  destinations: [
+                    for (final (icon, label) in destinations)
+                      NavigationRailDestination(
+                        icon: Icon(icon),
+                        label: Text(label),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+              ],
+              Expanded(
+                child: IndexedStack(index: _tab, children: pages),
+              ),
             ],
-            Expanded(
-              child: IndexedStack(index: _tab, children: pages),
-            ),
-          ],
+          ),
         ),
       ),
     );

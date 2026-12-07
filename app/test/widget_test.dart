@@ -233,6 +233,38 @@ void main() {
     expect(find.text('No suggested matches'), findsOneWidget);
   });
 
+  testWidgets('an open case follows the layout across the width breakpoint', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await mount(tester, 'passenger');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My cases'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Green backpack'));
+    await tester.pumpAndSettle();
+    expect(find.text('Case details'), findsOneWidget);
+    expect(find.text('Collect at Milano Centrale.'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    tester.view.physicalSize = const Size(1024, 800);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.text('Collect at Milano Centrale.'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Case details'), findsOneWidget);
+    expect(find.text('Collect at Milano Centrale.'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Case details'), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
   testWidgets('scheduled journeys show when their source has expired', (
     tester,
   ) async {

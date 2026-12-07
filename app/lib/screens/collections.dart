@@ -9,9 +9,16 @@ import '../widgets/item_details.dart';
 import 'operator_review.dart';
 
 class CaseCollection extends ConsumerStatefulWidget {
-  const CaseCollection({super.key, required this.operator});
+  const CaseCollection({
+    super.key,
+    required this.operator,
+    required this.selected,
+    required this.onSelect,
+  });
 
   final bool operator;
+  final String? selected;
+  final ValueChanged<String?> onSelect;
 
   @override
   ConsumerState<CaseCollection> createState() => _CaseCollectionState();
@@ -19,25 +26,23 @@ class CaseCollection extends ConsumerStatefulWidget {
 
 class _CaseCollectionState extends ConsumerState<CaseCollection> {
   String _query = '';
-  String? _selected;
 
   @override
   Widget build(BuildContext context) {
     final provider = reportsProvider(_query);
     final result = ref.watch(provider);
     final journeys = ref.watch(journeysProvider).value;
-    final wide = MediaQuery.sizeOf(context).width >= wideLayout;
+    final selected = widget.selected;
     final list = Column(
       children: [
         CollectionToolbar(
           searchLabel: widget.operator ? 'Search cases' : null,
-          onSearch: (query) => setState(() {
-            _query = query;
-            _selected = null;
-          }),
+          onSearch: (query) {
+            setState(() => _query = query);
+            widget.onSelect(null);
+          },
           onRefresh: () {
             ref.invalidate(provider);
-            final selected = _selected;
             if (selected != null) {
               ref.invalidate(reportProvider(selected));
               ref.invalidate(candidatesProvider(selected));
@@ -60,7 +65,7 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
                     itemBuilder: (_, index) {
                       final report = reports[index];
                       return ListTile(
-                        selected: _selected == report.id && wide,
+                        selected: selected == report.id,
                         title: Text(
                           report.description,
                           maxLines: 2,
@@ -70,33 +75,7 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
                           '${journeyName(journeys, report.journeyId)}\n${caseStatuses[report.status] ?? report.status}',
                         ),
                         isThreeLine: true,
-                        onTap: () {
-                          if (wide) {
-                            setState(() => _selected = report.id);
-                          } else {
-                            Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => Scaffold(
-                                  appBar: AppBar(
-                                    bottom: const RailBand(),
-                                    title: Text(
-                                      widget.operator
-                                          ? 'Match review'
-                                          : 'Case details',
-                                    ),
-                                  ),
-                                  body: SafeArea(
-                                    child: ReportDetail(
-                                      id: report.id,
-                                      operator: widget.operator,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-                        },
+                        onTap: () => widget.onSelect(report.id),
                       );
                     },
                   ),
@@ -106,11 +85,11 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
     );
     return CollectionPanes(
       list: list,
-      detail: _selected == null
+      detail: selected == null
           ? null
           : ReportDetail(
-              key: ValueKey(_selected),
-              id: _selected!,
+              key: ValueKey(selected),
+              id: selected,
               operator: widget.operator,
             ),
       placeholder: 'Choose a case',
@@ -119,7 +98,14 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
 }
 
 class InventoryCollection extends ConsumerStatefulWidget {
-  const InventoryCollection({super.key});
+  const InventoryCollection({
+    super.key,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String? selected;
+  final ValueChanged<String?> onSelect;
 
   @override
   ConsumerState<InventoryCollection> createState() =>
@@ -128,27 +114,26 @@ class InventoryCollection extends ConsumerStatefulWidget {
 
 class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
   String _query = '';
-  String? _selected;
 
   @override
   Widget build(BuildContext context) {
     final category = ref.watch(inventoryCategoryProvider);
     final provider = inventoryProvider((_query, category.value ?? ''));
     final result = ref.watch(provider);
-    final wide = MediaQuery.sizeOf(context).width >= wideLayout;
+    final selected = widget.selected;
     final list = Column(
       children: [
         CollectionToolbar(
           searchLabel: 'Search inventory',
-          onSearch: (query) => setState(() {
-            _query = query;
-            _selected = null;
-          }),
+          onSearch: (query) {
+            setState(() => _query = query);
+            widget.onSelect(null);
+          },
           onRefresh: () {
             ref.invalidate(provider);
-            if (_selected != null) {
-              ref.invalidate(itemProvider(_selected!));
-              ref.invalidate(itemPhotoProvider(_selected!));
+            if (selected != null) {
+              ref.invalidate(itemProvider(selected));
+              ref.invalidate(itemPhotoProvider(selected));
             }
           },
         ),
@@ -167,7 +152,7 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
             onChanged: category.isLoading
                 ? null
                 : (value) {
-                    setState(() => _selected = null);
+                    widget.onSelect(null);
                     ref
                         .read(inventoryCategoryProvider.notifier)
                         .setCategory(value ?? '');
@@ -191,7 +176,7 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
                     itemBuilder: (_, index) {
                       final item = items[index];
                       return ListTile(
-                        selected: _selected == item.id && wide,
+                        selected: selected == item.id,
                         title: Text(
                           itemTitle(item),
                           maxLines: 2,
@@ -201,26 +186,7 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
                           '${item.storageLocation}\n${itemStatuses[item.status] ?? item.status}',
                         ),
                         isThreeLine: true,
-                        onTap: () {
-                          if (wide) {
-                            setState(() => _selected = item.id);
-                          } else {
-                            Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => Scaffold(
-                                  appBar: AppBar(
-                                    title: const Text('Item details'),
-                                    bottom: const RailBand(),
-                                  ),
-                                  body: SafeArea(
-                                    child: ItemDetail(id: item.id),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-                        },
+                        onTap: () => widget.onSelect(item.id),
                       );
                     },
                   ),
@@ -230,9 +196,9 @@ class _InventoryCollectionState extends ConsumerState<InventoryCollection> {
     );
     return CollectionPanes(
       list: list,
-      detail: _selected == null
+      detail: selected == null
           ? null
-          : ItemDetail(key: ValueKey(_selected), id: _selected!),
+          : ItemDetail(key: ValueKey(selected), id: selected),
       placeholder: 'Choose an item',
     );
   }
@@ -314,7 +280,7 @@ class CollectionPanes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.sizeOf(context).width < wideLayout) return list;
+    if (MediaQuery.sizeOf(context).width < wideLayout) return detail ?? list;
     return Row(
       children: [
         Expanded(flex: 2, child: list),
