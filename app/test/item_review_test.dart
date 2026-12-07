@@ -11,21 +11,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+const _reviewItem = {
+  'id': 'item-001',
+  'category': 'bag',
+  'description': 'Green backpack',
+  'journey_id': 'route-001',
+  'found_at': '2026-01-03T14:00:00Z',
+  'storage_location': 'Milano Cadorna My Link Point',
+  'status': 'stored',
+};
+
 class ReviewInventory extends ItemList {
   ReviewInventory() : super(('', ''));
 
   @override
-  Future<List<FoundItem>> build() async => [
-    FoundItem.fromJson({
-      'id': 'item-001',
-      'category': 'bag',
-      'description': 'Green backpack',
-      'journey_id': 'route-001',
-      'found_at': '2026-01-03T14:00:00Z',
-      'storage_location': 'Milano Cadorna My Link Point',
-      'status': 'stored',
-    }),
-  ];
+  Future<List<FoundItem>> build() async => [FoundItem.fromJson(_reviewItem)];
 }
 
 void main() {
@@ -224,6 +224,93 @@ void main() {
     expect(added, 'item-001');
     expect(add, findsNothing);
   });
+
+  testWidgets(
+    'an open suggestion can be rejected without contacting the owner',
+    (tester) async {
+      final report = LostReport.fromJson({
+        'id': 'case-001',
+        'category': 'bag',
+        'description': 'Missing backpack',
+        'journey_id': 'route-001',
+        'occurred_at': '2026-01-03T14:00:00Z',
+        'status': 'open',
+      });
+      Json? sent;
+      final container = ProviderContainer.test(
+        overrides: [
+          apiClientProvider.overrideWithValue(
+            MockClient((request) async {
+              switch (request.url.path) {
+                case '/auth/login':
+                  return http.Response(
+                    '{"token":"operator-token","user":{"email":"operator@example.test","role":"operator"}}',
+                    200,
+                  );
+                case '/reports/case-001/matches':
+                  return http.Response(
+                    jsonEncode([
+                      {
+                        'id': 'match-001',
+                        'score': 95,
+                        'status': sent == null ? 'suggested' : 'rejected',
+                        'item': _reviewItem,
+                        'notifications': [],
+                      },
+                    ]),
+                    200,
+                  );
+                case '/matches/match-001/actions':
+                  sent = jsonDecode(request.body) as Json;
+                  return http.Response('{}', 200);
+                default:
+                  return http.Response('[]', 200);
+              }
+            }),
+          ),
+          itemPhotoProvider('item-001').overrideWith(
+            (ref) async => base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA1sAAAAASUVORK5CYII=',
+            ),
+          ),
+        ],
+      );
+      await container
+          .read(sessionProvider.notifier)
+          .signIn('operator@example.test', 'fixture');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: OperatorReview(report: report),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_reviewItem['description']!));
+      await tester.pumpAndSettle();
+      final reject = find.widgetWithText(OutlinedButton, 'Reject match');
+      await tester.ensureVisible(reject);
+      await tester.tap(reject);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('The case stays open. This action sends no email.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Reject candidate'));
+      await tester.pumpAndSettle();
+      expect(sent, {'action': 'reject'});
+      expect(find.text('Rejected · 95/100'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Contact passenger'),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('case action errors do not bleed into another selected case', (
     tester,

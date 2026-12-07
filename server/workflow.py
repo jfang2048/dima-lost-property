@@ -105,9 +105,13 @@ def change_status(db, match, user, action):
                 raise invalid_transition()
             next_match, next_report, email = "reviewing", "verifying", "contact"
         case "reject":
-            if before[:2] != ("reviewing", "verifying"):
+            if before == ("suggested", "open", "stored"):
+                next_report = None
+            elif before[:2] == ("reviewing", "verifying"):
+                next_report = "open"
+            else:
                 raise invalid_transition()
-            next_match, next_report = "rejected", "open"
+            next_match = "rejected"
         case "verify":
             if before != ("reviewing", "verifying", "stored"):
                 raise invalid_transition()
@@ -142,11 +146,12 @@ def change_status(db, match, user, action):
         WHERE id = ?""",
         (next_match, note, user["id"], now, match["id"]),
     )
-    db.execute(
-        """UPDATE lost_reports SET status = ?, collection_instructions = ?, updated_at = ?
-        WHERE id = ?""",
-        (next_report, instructions, now, report["id"]),
-    )
+    if next_report:
+        db.execute(
+            """UPDATE lost_reports SET status = ?, collection_instructions = ?, updated_at = ?
+            WHERE id = ?""",
+            (next_report, instructions, now, report["id"]),
+        )
     if next_item:
         db.execute(
             "UPDATE found_items SET status = ? WHERE id = ?", (next_item, item["id"])

@@ -241,6 +241,7 @@ def test_rejection_retains_other_suggestions_and_rejected_pair(client, actors):
     ]
     assert action(client, actors, leading, "select").status_code == 200
     assert action(client, actors, backup, "select").status_code == 409
+    assert action(client, actors, backup, "reject").status_code == 409
     assert (
         action(
             client, actors, leading, "reject", verification_note="Incorrect color"
@@ -259,6 +260,41 @@ def test_rejection_retains_other_suggestions_and_rejected_pair(client, actors):
             path, headers=actors["operator"], json={"found_item_id": item["id"]}
         ).json()
         assert restored["id"] == leading["id"] and restored["status"] == "rejected"
+    assert action(client, actors, backup, "select").status_code == 200
+
+
+def test_operator_can_reject_a_suggestion_without_contact(client, actors, sender):
+    report = make_report(client, actors["passenger"])
+    item, leading = item_and_candidate(client, actors, report)
+    _, backup = item_and_candidate(
+        client, actors, report, description="Dark cloth sack"
+    )
+    path = f"/reports/{report['id']}"
+    before = client.get(path, headers=actors["passenger"]).json()
+    response = action(
+        client, actors, leading, "reject", verification_note="Incorrect color"
+    )
+    assert response.status_code == 200
+    dismissed = response.json()
+    assert dismissed["status"] == "rejected"
+    assert dismissed["verification_note"] == "Incorrect color"
+    assert dismissed["item"]["status"] == "stored"
+    assert dismissed["notifications"] == []
+    assert sender.calls == []
+    assert client.get(path, headers=actors["passenger"]).json() == before
+
+    candidates = client.get(f"{path}/matches", headers=actors["operator"]).json()
+    assert {row["id"]: row["status"] for row in candidates} == {
+        leading["id"]: "rejected",
+        backup["id"]: "suggested",
+    }
+    restored = client.post(
+        f"{path}/matches",
+        headers=actors["operator"],
+        json={"found_item_id": item["id"]},
+    ).json()
+    assert restored["id"] == leading["id"] and restored["status"] == "rejected"
+    assert action(client, actors, leading, "select").status_code == 409
     assert action(client, actors, backup, "select").status_code == 200
 
 

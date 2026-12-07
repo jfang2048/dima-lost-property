@@ -54,7 +54,10 @@ class OperatorReview extends ConsumerWidget {
   ) async {
     final data = await showDialog<Json>(
       context: context,
-      builder: (_) => MatchActionDialog(action: action),
+      builder: (_) => MatchActionDialog(
+        action: action,
+        beforeContact: candidate.status == 'suggested',
+      ),
     );
     if (data != null && context.mounted) {
       await ref
@@ -139,6 +142,14 @@ class CandidateCard extends StatelessWidget {
   final ValueChanged<String> record;
   final ValueChanged<String> retry;
 
+  bool get _canActOnSuggestion =>
+      candidate.status == 'suggested' &&
+      reportStatus == 'open' &&
+      candidate.item.status == 'stored';
+
+  bool get _isReviewing =>
+      candidate.status == 'reviewing' && reportStatus == 'verifying';
+
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.symmetric(vertical: 5),
@@ -188,24 +199,23 @@ class CandidateCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 4,
           children: [
-            if (candidate.status == 'suggested' && reportStatus == 'open')
+            if (_canActOnSuggestion)
               FilledButton(
                 onPressed: busy ? null : () => record('select'),
                 child: const Text('Contact passenger'),
               ),
-            if (candidate.status == 'reviewing' &&
-                reportStatus == 'verifying') ...[
+            if (_isReviewing)
               FilledButton(
                 onPressed: busy || candidate.item.status != 'stored'
                     ? null
                     : () => record('verify'),
                 child: const Text('Verify ownership'),
               ),
+            if (_canActOnSuggestion || _isReviewing)
               OutlinedButton(
                 onPressed: busy ? null : () => record('reject'),
                 child: const Text('Reject match'),
               ),
-            ],
             if (candidate.status == 'verified' &&
                 reportStatus == 'ready_for_return')
               FilledButton(
@@ -220,9 +230,14 @@ class CandidateCard extends StatelessWidget {
 }
 
 class MatchActionDialog extends StatefulWidget {
-  const MatchActionDialog({super.key, required this.action});
+  const MatchActionDialog({
+    super.key,
+    required this.action,
+    required this.beforeContact,
+  });
 
   final String action;
+  final bool beforeContact;
 
   @override
   State<MatchActionDialog> createState() => _MatchActionDialogState();
@@ -257,7 +272,9 @@ class _MatchActionDialogState extends State<MatchActionDialog> {
       ),
       'reject' => (
         'Reject match',
-        'The case will reopen so you can review other candidates.',
+        widget.beforeContact
+            ? 'The case stays open. This action sends no email.'
+            : 'The case will reopen so you can review other candidates.',
         'Reject candidate',
       ),
       _ => (
