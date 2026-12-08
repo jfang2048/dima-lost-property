@@ -28,6 +28,11 @@ void main() {
                     'stations': ['Milano Centrale', 'Como'],
                   }),
                   Journey.fromJson({
+                    'id': 'trenord-s30',
+                    'name': 'S30 · Cadenazzo to Gallarate',
+                    'stations': ['Cadenazzo', 'Gallarate'],
+                  }),
+                  Journey.fromJson({
                     'id': 'trenord-s3',
                     'name': 'S3 · Saronno to Milano',
                     'stations': ['Saronno', 'Bollate Centro', 'Milano Cadorna'],
@@ -69,7 +74,17 @@ void main() {
         await tester.enterText(search, 'S3');
         await tester.pumpAndSettle();
         expect(route, findsOneWidget);
-        expect(find.byType(ListTile), findsOneWidget);
+        expect(find.byType(ListTile), findsNWidgets(2));
+        expect(
+          tester.getTopLeft(route).dy,
+          lessThan(
+            tester
+                .getTopLeft(
+                  find.widgetWithText(ListTile, 'S30 · Cadenazzo to Gallarate'),
+                )
+                .dy,
+          ),
+        );
 
         await tester.enterText(search, '  BOLLATE  ');
         await tester.pumpAndSettle();

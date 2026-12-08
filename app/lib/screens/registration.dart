@@ -403,27 +403,26 @@ class _JourneyFinderState extends State<_JourneyFinder> {
 
   @override
   Widget build(BuildContext context) {
-    final results = <Widget>[];
+    final results = <(Journey, String, int)>[];
     for (final journey in widget.journeys) {
+      final name = journey.name.toLowerCase();
       final stationMatches = _query.isEmpty
           ? ''
           : journey.stations
                 .where((station) => station.toLowerCase().contains(_query))
                 .take(3)
                 .join(' · ');
-      if (!journey.name.toLowerCase().contains(_query) &&
-          stationMatches.isEmpty) {
+      if (!name.contains(_query) && stationMatches.isEmpty) {
         continue;
       }
-      results.add(
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(journey.name),
-          subtitle: stationMatches.isEmpty ? null : Text(stationMatches),
-          onTap: () => Navigator.pop(context, journey.id),
-        ),
-      );
+      final demo = journey.id.startsWith('demo-');
+      final priority = demo ? 2 : (name.startsWith('$_query ·') ? 0 : 1);
+      results.add((journey, stationMatches, priority));
     }
+    results.sort((left, right) {
+      final priority = left.$3.compareTo(right.$3);
+      return priority == 0 ? left.$1.name.compareTo(right.$1.name) : priority;
+    });
     return Dialog(
       child: SizedBox(
         width: 440,
@@ -449,15 +448,32 @@ class _JourneyFinderState extends State<_JourneyFinder> {
                 ],
               ),
               Expanded(
-                child: ListView(
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Stations are from the published schedule.'),
-                    ),
-                    if (results.isEmpty) const Text('No matching journeys'),
-                    ...results,
-                  ],
+                child: ListView.builder(
+                  itemCount: results.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          results.isEmpty
+                              ? 'No matching journeys'
+                              : 'Stations are from the published schedule.',
+                        ),
+                      );
+                    }
+                    final (journey, stationMatches, priority) =
+                        results[index - 1];
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(journey.name),
+                      subtitle: priority == 2
+                          ? const Text('Synthetic demo route')
+                          : stationMatches.isEmpty
+                          ? null
+                          : Text(stationMatches),
+                      onTap: () => Navigator.pop(context, journey.id),
+                    );
+                  },
                 ),
               ),
             ],
