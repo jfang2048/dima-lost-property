@@ -131,7 +131,8 @@ def test_authentication_roles_expiry_and_logout(client, actors, settings):
     signed_in = client.get("/auth/me", headers=actors["staff"])
     assert signed_in.json()["role"] == "staff"
     assert set(signed_in.json()) == {"id", "email", "role"}
-    assert len(client.get("/journeys", headers=actors["passenger"]).json()) == 3
+    journeys = client.get("/journeys", headers=actors["passenger"]).json()
+    assert {"demo-01", "trenord-s3"} <= {journey["id"] for journey in journeys}
     locations = client.get("/storage-locations", headers=actors["staff"]).json()
     assert "Milano Cadorna My Link Point" in locations
     assert "Milano Porta Garibaldi My Link Point" in locations

@@ -1,10 +1,10 @@
-"""Refresh a small route catalog from the public Trenord GTFS archive."""
+"""Refresh the railway route catalog from the public Trenord GTFS archive."""
 
 import argparse
 import csv
 import hashlib
 import json
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime
 from io import BytesIO, TextIOWrapper
 from pathlib import Path
@@ -22,8 +22,8 @@ SOURCE = "https://www.dati.lombardia.it/Mobilit-e-trasporti/Orario-Ferroviario-R
 DOWNLOAD = "https://www.dati.lombardia.it/download/3z4k-mxz9/application/zip"
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
 ATTRIBUTION = "Trenord, via Regione Lombardia Open Data (CC BY 4.0)"
-ROUTES = {"S3": "trenord-s3", "R17": "trenord-r17"}
 CACHE_FILE = "transit.json"
+BUNDLED_CATALOG = Path(__file__).with_name("trenord-catalog.json")
 ROME = ZoneInfo("Europe/Rome")
 
 router = APIRouter()
@@ -52,55 +52,49 @@ def service_dates(archive, service_ids):
 def parse_catalog(contents):
     with ZipFile(BytesIO(contents)) as archive:
         routes = {
-            route["route_short_name"]: route
+            route["route_id"]: route
             for route in csv_rows(archive, "routes.txt")
-            if route["route_short_name"] in ROUTES and route["route_type"] == "2"
+            if route["route_type"] == "2"
+            and route["route_short_name"]
+            and route["route_id"] != "TN_Unspecified_Line"
         }
-        route_codes = {route["route_id"]: code for code, route in routes.items()}
         trips = {
-            row["trip_id"]: (route_codes[row["route_id"]], row["service_id"])
+            row["trip_id"]: (row["route_id"], row["service_id"])
             for row in csv_rows(archive, "trips.txt")
-            if row["route_id"] in route_codes
+            if row["route_id"] in routes
         }
         stops = {
             row["stop_id"]: row["stop_name"] for row in csv_rows(archive, "stops.txt")
         }
-        sequences = defaultdict(list)
+        stations = defaultdict(set)
+        services = set()
         for row in csv_rows(archive, "stop_times.txt"):
-            if row["trip_id"] in trips:
-                sequences[row["trip_id"]].append(
-                    (int(row["stop_sequence"]), row["stop_id"])
-                )
-
-        patterns = defaultdict(Counter)
-        for trip_id, sequence in sequences.items():
-            ordered = tuple(stops[stop_id] for _, stop_id in sorted(sequence))
-            if len(ordered) >= 2:
-                # A line catalog groups both directions of the same stop pattern.
-                patterns[trips[trip_id][0]][min(ordered, ordered[::-1])] += 1
-        if any(not patterns[code] for code in ROUTES):
-            raise ValueError("the feed lacks a usable stop pattern for S3 or R17")
+            if trip := trips.get(row["trip_id"]):
+                route_id, service_id = trip
+                stations[route_id].add(stops[row["stop_id"]])
+                services.add(service_id)
 
         journeys = []
-        for code, journey_id in ROUTES.items():
-            route = routes[code]
-            ordered = min(
-                patterns[code], key=lambda pattern: (-patterns[code][pattern], pattern)
-            )
+        for route_id, route in routes.items():
+            names = stations[route_id]
+            if len(names) < 2:
+                continue
+            code = route["route_short_name"]
             journeys.append(
                 {
-                    "id": journey_id,
+                    "id": f"trenord-{code.lower()}",
                     "name": f"{code} · {route['route_long_name']}",
-                    "stations": ordered,
+                    "stations": sorted(names, key=str.casefold),
                 }
             )
-        services = {service_id for _, service_id in trips.values()}
+        if not journeys:
+            raise ValueError("the feed lacks named railway routes with usable stops")
         start, end = None, None
         for date in service_dates(archive, services):
             start = date if start is None else min(start, date)
             end = date if end is None else max(end, date)
         if start is None:
-            raise ValueError("the feed lacks service dates for S3 and R17")
+            raise ValueError("the feed lacks service dates for railway routes")
 
     return {
         "journeys": journeys,
@@ -131,20 +125,25 @@ def refresh(settings):
 
 
 def read_catalog(settings):
+    bundled = json.loads(BUNDLED_CATALOG.read_text(encoding="utf-8"))
     path = settings.data_dir / CACHE_FILE
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        cached = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return None
+        return bundled
+    if cached["fetched_at"] < bundled["fetched_at"]:
+        return bundled
+    journeys = {journey["id"]: journey for journey in bundled["journeys"]}
+    journeys.update({journey["id"]: journey for journey in cached["journeys"]})
+    return {**cached, "journeys": list(journeys.values())}
 
 
 def catalog(settings):
-    snapshot = read_catalog(settings)
-    return [*JOURNEYS, *(snapshot["journeys"] if snapshot else ())]
+    return [*JOURNEYS, *read_catalog(settings)["journeys"]]
 
 
 def source_status(settings):
-    snapshot = read_catalog(settings) or {}
+    snapshot = read_catalog(settings)
     service_start = snapshot.get("service_start")
     service_end = snapshot.get("service_end")
     today = datetime.now(ROME).date().isoformat()

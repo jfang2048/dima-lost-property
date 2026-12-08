@@ -26,7 +26,7 @@ Below 600 logical pixels, the user navigates with a bottom bar and opens details
 
 Collections load when their tab is first opened. Returning to a collection refreshes its list and any selected detail, so changes from another device become visible. After a temporary connection or server failure, the list keeps its previous rows and displays a retry action.
 
-Both intake forms offer line and station search over the current journey catalog. The selected ID is submitted through the existing form. Station names describe representative stops from the catalog.
+Both intake forms offer line and station search over the current journey catalog. The selected ID is submitted through the existing form. The station search uses names observed across the published service patterns of each line.
 
 Camera and gallery access start with a staff action. The native worker isolate applies orientation, fits the image within 1,200 pixels on the longest side and encodes a fresh JPEG while the main isolate can render progress. The browser preview uses its file picker and runs photo processing on the browser's main thread. FastAPI serves the preview build at `/preview/` alongside its API when launched with `./dima web`.
 

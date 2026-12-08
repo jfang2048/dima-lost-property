@@ -15,13 +15,18 @@ def sample_feed():
     files = {
         "routes.txt": (
             "route_id,route_short_name,route_long_name,route_type\n"
-            "r3,S3,Cadorna-Saronno,2\nr17,R17,Cadorna-Como,2\nbus,S3,Replacement bus,3\n"
+            "r3,S3,Cadorna-Saronno,2\nr17,R17,Cadorna-Como,2\n"
+            "re99,RE99,Test rail route,2\nbus,S3,Replacement bus,3\n"
         ),
-        "trips.txt": "trip_id,route_id,service_id\nt3,r3,weekday\nt17,r17,sunday\ntbus,bus,bus\n",
+        "trips.txt": (
+            "trip_id,route_id,service_id\nt3,r3,weekday\nt17,r17,sunday\n"
+            "t99,re99,weekday\ntbus,bus,bus\n"
+        ),
         "stops.txt": "stop_id,stop_name\na,Milano Cadorna\nb,Saronno\nc,Como Lago\n",
         "stop_times.txt": (
             "trip_id,stop_id,stop_sequence\n"
-            "t3,b,20\nt3,a,10\nt17,a,10\nt17,c,20\ntbus,c,10\ntbus,b,20\n"
+            "t3,b,20\nt3,a,10\nt17,a,10\nt17,c,20\n"
+            "t99,a,10\nt99,c,20\ntbus,c,10\ntbus,b,20\n"
         ),
         "calendar.txt": "service_id,start_date,end_date\nweekday,20990102,20990129\n",
         "calendar_dates.txt": (
@@ -38,8 +43,12 @@ def sample_feed():
 
 def test_offline_keeps_existing_journeys(tmp_path):
     settings = Settings(tmp_path)
-    assert transit.catalog(settings) == list(JOURNEYS)
-    assert transit.source_status(settings)["status"] == "not_loaded"
+    catalog = transit.catalog(settings)
+    assert catalog[: len(JOURNEYS)] == list(JOURNEYS)
+    real_routes = {journey["id"]: journey for journey in catalog[len(JOURNEYS) :]}
+    assert len(real_routes) >= 50
+    assert "Milano Centrale" in real_routes["trenord-re6"]["stations"]
+    assert transit.source_status(settings)["sha256"]
 
 
 def test_refresh_imports_lines_and_published_dates(tmp_path, monkeypatch):
@@ -52,7 +61,8 @@ def test_refresh_imports_lines_and_published_dates(tmp_path, monkeypatch):
 
     catalog = transit.catalog(settings)
     assert catalog[: len(JOURNEYS)] == list(JOURNEYS)
-    assert catalog[-2:] == [
+    by_id = {journey["id"]: journey for journey in catalog}
+    assert [by_id[key] for key in ("trenord-s3", "trenord-r17", "trenord-re99")] == [
         {
             "id": "trenord-s3",
             "name": "S3 · Cadorna-Saronno",
@@ -63,12 +73,17 @@ def test_refresh_imports_lines_and_published_dates(tmp_path, monkeypatch):
             "name": "R17 · Cadorna-Como",
             "stations": ["Como Lago", "Milano Cadorna"],
         },
+        {
+            "id": "trenord-re99",
+            "name": "RE99 · Test rail route",
+            "stations": ["Como Lago", "Milano Cadorna"],
+        },
     ]
     metadata = transit.source_status(settings)
     assert metadata["service_start"] == "2099-01-01"
     assert metadata["service_end"] == "2099-01-29"
     assert metadata["status"] == "upcoming"
-    assert metadata["journey_ids"] == ["trenord-s3", "trenord-r17"]
+    assert {"trenord-s3", "trenord-r17"} <= set(metadata["journey_ids"])
 
 
 def test_bad_refresh_keeps_last_snapshot(tmp_path, monkeypatch):
@@ -103,7 +118,7 @@ def test_imported_journey_can_be_used_in_report(tmp_path, monkeypatch):
         )
         headers = {"Authorization": f"Bearer {login.json()['token']}"}
         response = client.get("/journeys", headers=headers)
-        assert response.json()[-1]["id"] == "trenord-r17"
+        assert "trenord-r17" in {journey["id"] for journey in response.json()}
 
         report = client.post(
             "/reports",

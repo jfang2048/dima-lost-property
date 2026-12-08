@@ -43,7 +43,7 @@ All four local demo accounts use `DemoPass2026!`. Seed them only in a local synt
 
 ## Public rail data
 
-Run `./dima transit refresh` to download the official Trenord GTFS Schedule feed and update the local S3 and R17 choices. Check the snapshot with `./dima transit status`. Start `./dima demo` or `./dima web` after refreshing to include those choices. The timetable is a scheduled reference with a service end date. [Data and attribution](docs/data-sources.md)
+The app ships with 59 official Trenord rail routes. Search by line or station in either intake form. Use `./dima transit refresh` to download a newer local schedule snapshot and `./dima transit status` to check its dates. The timetable is a scheduled reference with a service end date. [Data and attribution](docs/data-sources.md)
 
 See the [test campaign](docs/testing.md) for measured results and evidence gaps.
 

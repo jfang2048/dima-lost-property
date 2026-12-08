@@ -239,7 +239,10 @@ class _RegistrationState extends ConsumerState<Registration> {
                     label: const Text('Find by line or station'),
                   ),
                 ),
-                if (transit != null && transit.journeyIds.contains(_journey))
+                if (_journey?.startsWith('demo-') == true)
+                  const Text('Synthetic demo route')
+                else if (transit != null &&
+                    transit.journeyIds.contains(_journey))
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(switch (transit.status) {
@@ -450,9 +453,7 @@ class _JourneyFinderState extends State<_JourneyFinder> {
                   children: [
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        'Station lists describe representative routes.',
-                      ),
+                      child: Text('Stations are from the published schedule.'),
                     ),
                     if (results.isEmpty) const Text('No matching journeys'),
                     ...results,

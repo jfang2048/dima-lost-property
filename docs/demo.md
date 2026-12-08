@@ -39,7 +39,7 @@ Before contacting the passenger, open the passenger's case and use **Edit report
 
 With a case selected, resize across 600 logical pixels to show the same case in the standalone detail and in the rail layout. On the phone, show bottom navigation in portrait, then open a case and read its status label and history. After choosing a photo, look for preparation progress. Use a larger synthetic image for a responsiveness check if the fixture processes too quickly to observe. Image preparation runs on a Dart isolate after the picker returns.
 
-To show where the public journey choices come from, run `./dima transit refresh` before starting the demo. Select S3 or R17 on the report form and show the schedule date. Return to the original synthetic journey for the scripted workflow so a rehearsal can run offline after setup. [Data sources and attribution](data-sources.md)
+To show where the public journey choices come from, search by line or station in the bundled catalog and show the schedule date. Return to the original synthetic journey for the scripted workflow so a rehearsal can run offline after setup. [Data sources and attribution](data-sources.md)
 
 ## Negative case and delivery evidence
 
