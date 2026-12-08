@@ -12,13 +12,20 @@ Each preview has a temporary API, synthetic accounts and simulated email. Resize
 
 Install Python 3.14, Flutter 3.47.6 or a compatible later release, and Android Studio with the Android SDK. Add `flutter` and the SDK's `platform-tools` directory to your PATH so `adb` is available. Android Studio normally puts the SDK at `~/Library/Android/sdk` on macOS. Run `flutter doctor` and create an Android emulator in Device Manager. Use an ARM64 Android image on Apple Silicon. [Flutter Android setup](https://docs.flutter.dev/platform-integration/android/setup)
 
-Start the emulator, then run this from the repository root:
+### Start an emulator before running the demo
+
+Open Android Studio's **Device Manager** and press **Start** next to an Android Virtual Device. If the list is empty, create a device first. Wait until Android finishes booting. Then check the device and run the demo from the repository root:
 
 ```bash
+adb devices -l
 ./dima demo
 ```
 
-The command creates a fresh synthetic dataset, starts the API, copies the sample photo to the emulator and launches the app. Quit Flutter with `q` or Ctrl+C to stop the API and discard the rehearsal dataset. The first run downloads pinned dependencies and builds the app. Run it once before the presentation. With multiple running emulators, pass an ID from `adb devices`, for example `./dima demo emulator-5554`. [Live demo walkthrough](docs/demo.md)
+Look for a row such as `emulator-5554 device`. An empty list produces `error: no emulators found` because `./dima demo` expects a running emulator. If the row says `offline`, wait for it to change to `device`. With multiple running emulators, use the actual ID from the first column, for example `./dima demo emulator-5554`.
+
+To start an installed device from another terminal, run `emulator -list-avds`, then `emulator -avd YOUR_AVD_NAME` with a name from that list. These commands use the `emulator` program in the Android SDK's `emulator` directory. For a browser-only rehearsal, use `./dima web`, which works without an Android emulator. If the browser preview is already using port 8000, run the Android demo with `DIMA_PORT=8012 ./dima demo`.
+
+The demo creates a fresh synthetic dataset, starts the API, copies the sample photo to the emulator and launches the app. Quit Flutter with `q` or Ctrl+C to stop the API and discard the rehearsal dataset. The first run downloads pinned dependencies and builds the app. Run it once before the presentation. [Live demo walkthrough](docs/demo.md)
 
 | Command | What it runs |
 | --- | --- |
