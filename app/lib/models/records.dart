@@ -85,6 +85,8 @@ class LostReport {
       status = json['status'] as String,
       collectionInstructions = json['collection_instructions'] as String?,
       passengerEmail = json['passenger_email'] as String?,
+      actionableCandidateCount =
+          json['actionable_candidate_count'] as int? ?? 0,
       timeline = List.unmodifiable(
         (json['timeline'] as List? ?? const []).map(
           (entry) => CaseEvent.fromJson(entry as Json),
@@ -100,6 +102,7 @@ class LostReport {
   final String status;
   final String? collectionInstructions;
   final String? passengerEmail;
+  final int actionableCandidateCount;
   final List<CaseEvent> timeline;
 }
 

@@ -120,6 +120,13 @@ class _CaseCollectionState extends ConsumerState<CaseCollection> {
                                 caseStatuses[report.status] ?? report.status,
                                 state: report.status,
                               ),
+                              if (widget.operator &&
+                                  report.actionableCandidateCount > 0)
+                                Text(
+                                  report.actionableCandidateCount == 1
+                                      ? '1 candidate to review'
+                                      : '${report.actionableCandidateCount} candidates to review',
+                                ),
                             ],
                           ),
                           isThreeLine: true,

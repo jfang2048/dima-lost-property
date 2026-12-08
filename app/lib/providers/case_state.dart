@@ -236,7 +236,9 @@ class CaseReportActions extends AsyncNotifier<void> {
     await ref
         .read(apiProvider)
         .addCandidate(_currentToken(ref), reportId, itemId);
-    if (ref.mounted) ref.invalidate(candidatesProvider(reportId));
+    if (!ref.mounted) return;
+    ref.invalidate(candidatesProvider(reportId));
+    ref.invalidate(reportsProvider);
   });
 
   Future<bool> act(String candidateId, Json body) => _run(() async {

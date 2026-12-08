@@ -55,8 +55,8 @@ ReportReader = Annotated[dict, require_roles("passenger", "operator")]
 Operator = Annotated[dict, require_roles("operator")]
 Search = Annotated[str, Query(max_length=160)]
 ReportStatus = Literal["open", "verifying", "ready_for_return", "closed"]
-REPORT_SELECT = """SELECT lost_reports.*, users.email AS passenger_email
-FROM lost_reports JOIN users ON users.id = lost_reports.passenger_id"""
+REPORT_COLUMNS = "lost_reports.*, users.email AS passenger_email"
+REPORT_SOURCE = "FROM lost_reports JOIN users ON users.id = lost_reports.passenger_id"
 
 
 def check_journey(settings, journey_id):
@@ -73,7 +73,8 @@ def lookup_item(db, item_id):
 
 def readable_report(db, report_id, user):
     row = db.execute(
-        f"{REPORT_SELECT} WHERE lost_reports.id = ?", (report_id,)
+        f"SELECT {REPORT_COLUMNS} {REPORT_SOURCE} WHERE lost_reports.id = ?",
+        (report_id,),
     ).fetchone()
     if not row or (user["role"] == "passenger" and row["passenger_id"] != user["id"]):
         raise HTTPException(404, "Case not found.")
@@ -140,20 +141,34 @@ def create_app(settings=None, email=None):
 
     @app.get("/reports")
     def reports(user: ReportReader, q: Search = "", status: ReportStatus | None = None):
+        operator = user["role"] == "operator"
+        columns = REPORT_COLUMNS
+        if operator:
+            columns += """, CASE WHEN lost_reports.status = 'open' THEN (
+                SELECT count(*) FROM matches
+                JOIN found_items ON found_items.id = matches.found_item_id
+                WHERE matches.report_id = lost_reports.id
+                    AND matches.status = 'suggested' AND found_items.status = 'stored'
+            ) ELSE 0 END AS actionable_candidate_count"""
         with connection(app.state.settings) as db:
             rows = db.execute(
-                f"""{REPORT_SELECT}
-                WHERE (? = 'operator' OR passenger_id = ?)
+                f"""SELECT {columns} {REPORT_SOURCE}
+                WHERE (? OR passenger_id = ?)
                     AND (? IS NULL OR lost_reports.status = ?)
-                    AND (instr(lower(description), lower(?)) > 0
+                    AND ((? AND lost_reports.id = lower(trim(?)))
+                        OR instr(lower(description), lower(?)) > 0
                         OR instr(lower(journey_id), lower(?)) > 0
                         OR instr(lower(category), lower(?)) > 0)
                 ORDER BY updated_at DESC, lost_reports.id""",
-                (user["role"], user["id"], status, status, q, q, q),
+                (operator, user["id"], status, status, operator, q, q, q, q),
             )
-            return [
-                report_view(row, internal=user["role"] == "operator") for row in rows
-            ]
+            result = []
+            for row in rows:
+                report = report_view(row, internal=operator)
+                if operator:
+                    report["actionable_candidate_count"] = row["actionable_candidate_count"]
+                result.append(report)
+            return result
 
     @app.post("/reports", status_code=201)
     def create_report(payload: LostReportInput, user: Passenger):

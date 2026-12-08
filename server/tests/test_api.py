@@ -298,6 +298,41 @@ def test_operator_can_reject_a_suggestion_without_contact(client, actors, sender
     assert action(client, actors, backup, "select").status_code == 200
 
 
+def test_operator_case_list_counts_actionable_candidates_and_accepts_references(
+    client, actors
+):
+    first = make_report(client, actors["passenger"])
+    second = make_report(client, actors["passenger2"])
+    _, first_candidate = item_and_candidate(client, actors, first)
+    _, backup = item_and_candidate(client, actors, second, description="Spare bag")
+
+    def search(reference):
+        response = client.get(
+            "/reports", params={"q": reference}, headers=actors["operator"]
+        )
+        assert response.status_code == 200
+        rows = response.json()
+        assert len(rows) == 1
+        return rows[0]
+
+    assert search(first["id"].upper())["id"] == first["id"]
+    assert search(first["id"])["actionable_candidate_count"] == 2
+    assert search(second["id"])["actionable_candidate_count"] == 2
+    assert action(client, actors, first_candidate, "select").status_code == 200
+    assert search(first["id"])["actionable_candidate_count"] == 0
+    assert action(client, actors, first_candidate, "verify", **VERIFY).status_code == 200
+    assert search(second["id"])["actionable_candidate_count"] == 1
+    assert action(client, actors, backup, "reject").status_code == 200
+    assert search(second["id"])["actionable_candidate_count"] == 0
+
+    passenger_rows = client.get("/reports", headers=actors["passenger"]).json()
+    assert [row["id"] for row in passenger_rows] == [first["id"]]
+    assert "actionable_candidate_count" not in passenger_rows[0]
+    assert not client.get(
+        "/reports", params={"q": second["id"]}, headers=actors["passenger"]
+    ).json()
+
+
 def test_case_timeline_is_a_private_passenger_status_history(client, actors):
     report = make_report(client, actors["passenger"])
     path = f"/reports/{report['id']}"
