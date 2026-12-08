@@ -26,6 +26,8 @@ Below 600 logical pixels, the user navigates with a bottom bar and opens details
 
 Collections load when their tab is first opened. Returning to a collection refreshes its list and any selected detail, so changes from another device become visible. After a temporary connection or server failure, the list keeps its previous rows and displays a retry action.
 
+Both intake forms offer line and station search over the current journey catalog. The selected ID is submitted through the existing form. Station names describe representative stops from the catalog.
+
 Camera and gallery access start with a staff action. The native worker isolate applies orientation, fits the image within 1,200 pixels on the longest side and encodes a fresh JPEG while the main isolate can render progress. The browser preview uses its file picker and runs photo processing on the browser's main thread. FastAPI serves the preview build at `/preview/` alongside its API when launched with `./dima web`.
 
 ## Access and data
@@ -47,7 +49,7 @@ A user record carries the role and salted password hash. The server issues opaqu
 | `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` | Start, inspect and revoke a session. |
 | `GET /journeys`, `GET /storage-locations` | Read authorised journey and collection point choices. |
 | `GET /transit/source` | Read the open transit source attribution, snapshot dates and freshness. |
-| `GET /reports`, `POST /reports`, `GET /reports/{id}` | Read case lists and details or submit a passenger report. |
+| `GET /reports`, `POST /reports`, `GET /reports/{id}`, `PATCH /reports/{id}` | List and read cases, submit a loss, or correct the description and optionally replace the clue as the owner of an open case. |
 | `GET /items`, `POST /items`, `GET /items/{id}`, `GET /items/{id}/photo` | Search inventory, submit a photo and item as multipart form data, and access private details. |
 | `GET /reports/{id}/matches`, `POST /reports/{id}/matches`, `POST /matches/{id}/actions` | List or add candidates and advance the return workflow. |
 
@@ -67,6 +69,8 @@ stateDiagram-v2
 
 A ranked suggestion leaves the report open. The operator can reject an incorrect suggestion before contacting the passenger. The case stays open, other candidates remain available, and the passenger receives no email or case-history entry for that action. The operator contacts the passenger, compares distinguishing details and checks the physical item before verification. A rejected pair stays rejected. Verifying a match reserves the item in the same transaction, records collection instructions and exposes them to the passenger. The close action confirms the physical handover and moves both case and item to a final state. The server rejects invalid transitions and guards against two active returns for the same item or report.
 
+The passenger can correct their own open report before review starts or after it reopens. The edit form starts with the visible description. The passenger can supply a replacement private clue or keep the existing one by leaving that input blank. The server checks ownership and status inside the write transaction, then recalculates existing suggested scores when the description changes. Previously rejected pairs and associated items are retained. The change produces no notification or status event.
+
 ## Suggestion ranking
 
 A report and a recovered item are eligible when they share the category and journey ID and their timestamps differ by at most the configured window. The default window is 72 hours, with the boundary included. Eligible stored items are ranked using a score out of 100.
@@ -76,6 +80,8 @@ round(40 + 35 × (1 − elapsedHours / windowHours) + 25 × keywordJaccard)
 ```
 
 Keyword Jaccard uses the public descriptions. It is the number of shared normalised keywords divided by the number of distinct keywords across the two descriptions. Empty descriptions supply no text similarity. Ties use the item ID in ascending order. Operators can filter cases by status, search inventory and manually add a plausible candidate when the automatic filter yields none. Manual results show the category, journey, time and storage location, and allow previewing the item photo before the explicit Add candidate action.
+
+The operator case list shows the number of suggested matches whose items are still stored while a case is open. The operator can search by description or exact case reference. Case owners can copy their reference and, when ready, their pickup instructions. Case references use existing opaque IDs and the API applies the same authentication and ownership rules to every request.
 
 ## Private case history
 

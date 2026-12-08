@@ -4,11 +4,11 @@
 
 | Requirement | Evidence to collect |
 | --- | --- |
-| FR1 · Loss report | Required fields, signed-in submission and owner-only read. |
+| FR1 · Loss report | Required fields, station and line search, signed-in submission and corrections by the owner while a case is open. |
 | FR2 · Recovered item | Native photo selection and processing, multipart upload, authorised inventory search and photo access. |
-| FR3 · Suggested matches | Ranking, boundary times, category and journey filtering, stable ordering and manual search. |
+| FR3 · Suggested matches | Ranking, re-scoring after corrections, boundary times, category and journey filtering, stable ordering and manual search. |
 | FR4 · Verification and return | Rejection before contact, contact, rejection during verification, ownership verification, reservation, return confirmation and duplicate-return protection. |
-| FR5 · Private tracking | Ready-for-return instructions and closure visible to the owner, private details omitted, notification outcomes recorded independently. |
+| FR5 · Private tracking | Copyable reference and pickup instructions, owner-only case access, hidden ownership clues and operator-only candidate counts. |
 
 ## Reproduction
 
@@ -25,12 +25,12 @@ For the walkthrough on two Android devices, follow the [live demo script](demo.m
 
 ## Verified revision
 
-The 7 December 2026 verification ran both suites and the native integration test on Linux at code revision `9817abf`. The [course presentation](presentation.pptx) uses the same test counts.
+The 8 December 2026 verification ran both suites and the native integration test on Linux at code revision `5ac007a`. The [course presentation](presentation.pptx) uses the same test counts.
 
 | Check | Result | Coverage |
 | --- | --- | --- |
-| Python 3.14.4 backend | 25 passed | 627 of 688 statements (91%) |
-| Flutter 3.47.6 and Dart 3.13.5 | 25 passed, static analysis clean | 1,133 of 1,340 tracked lines (84.6%) |
+| Python 3.14.4 backend | 28 passed | 657 of 718 statements (92%) |
+| Flutter 3.47.6 and Dart 3.13.5 | 30 passed, static analysis clean | 1,265 of 1,473 tracked lines (85.9%) |
 | Android API 36 Pixel emulator | Full return integration passed | Separate native run |
 | Flutter web preview | Debug build for `/preview/` completed | Build check |
 
@@ -44,7 +44,7 @@ A separate Uvicorn smoke test signed a passenger in, listed journeys and verifie
 
 ## Native integration result
 
-The API 36 Pixel phone emulator passed the integration test over HTTP to a running FastAPI server. The flow signed in as passenger, submitted a loss report, signed in as staff, recorded a find and uploaded its processed image, then signed in as operator, reviewed the suggestion, contacted the passenger, verified ownership and closed the case. A new passenger session read the closed case and collection instructions and had no access to the private details, verification note or candidate view. The test substitutes a deterministic image picker input and exercises the production Dart isolate, HTTP upload and server path.
+The API 36 Pixel phone emulator passed the integration test over HTTP to a running FastAPI server. The passenger submitted a report, corrected its description and read the case reference. Staff registered a find and uploaded its processed image. The operator searched by reference, saw one actionable candidate, contacted the passenger, verified ownership and closed the case. The returning passenger saw the closed case and collection instructions. The UI kept ownership clues, the operator’s verification note and the candidate view private. The test substitutes a deterministic image picker input and exercises the native Dart isolate, HTTP upload and server path.
 
 A separate walkthrough ran the app on the API 36 Pixel phone and Pixel Tablet emulator profiles, one at a time against the same API and data directory. The emulator sessions disconnected during concurrent operation, so the recorded walkthrough used sequential launches. The phone submitted the case and switched from bottom navigation in portrait to rail navigation in landscape. The tablet opened and cancelled the Android camera, then picked the synthetic JPEG in Android's system photo chooser. Staff uploaded it and retrieved it from inventory. The stored JPEG measured 800 × 1,200 pixels and contained zero EXIF fields. The tablet showed the rail and split case view in both orientations. The operator reviewed the 95/100 suggestion, recorded ownership verification and closed the case. During the ready-for-collection stage, the owner's HTTP session could read the instructions and a second passenger account got `404` for the case. After a fresh sign-in on the phone, the owner saw Closed and the collection instructions for that same case. The API independently returned the same passenger-visible fields. This walkthrough recorded simulated contact and collection outcomes.
 
