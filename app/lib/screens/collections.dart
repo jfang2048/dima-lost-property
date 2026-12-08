@@ -7,6 +7,7 @@ import '../providers/case_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/item_details.dart';
+import 'edit_open_report.dart';
 import 'operator_review.dart';
 
 class CaseCollection extends ConsumerStatefulWidget {
@@ -482,6 +483,11 @@ class ReportDetail extends ConsumerWidget {
               ),
             ],
           ),
+          if (!operator && report.status == 'open')
+            Align(
+              alignment: Alignment.centerLeft,
+              child: EditOpenReportButton(report: report),
+            ),
           if (report.collectionInstructions case final instructions?) ...[
             RecordDetail(label: 'Collection instructions', value: instructions),
             if (!operator && report.status == 'ready_for_return')

@@ -232,6 +232,15 @@ class CaseReportActions extends AsyncNotifier<void> {
     }
   }
 
+  Future<bool> correctReport(Json correction) => _run(() async {
+    await ref
+        .read(apiProvider)
+        .correctReport(_currentToken(ref), reportId, correction);
+    if (!ref.mounted) return;
+    ref.invalidate(reportProvider(reportId));
+    ref.invalidate(reportsProvider);
+  });
+
   Future<bool> addCandidate(String itemId) => _run(() async {
     await ref
         .read(apiProvider)

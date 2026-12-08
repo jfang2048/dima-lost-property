@@ -53,6 +53,22 @@ def suggest_for_report(db, report, window_hours):
             insert_suggestion(db, report["id"], item["id"], score)
 
 
+def rescore_suggestions(db, report, window_hours):
+    suggestions = db.execute(
+        """SELECT found_items.*, matches.id AS match_id, matches.score
+        FROM matches JOIN found_items ON found_items.id = matches.found_item_id
+        WHERE matches.report_id = ? AND matches.status = 'suggested'""",
+        (report["id"],),
+    ).fetchall()
+    for item in suggestions:
+        score = match_score(report, item, window_hours) or 0
+        if score != item["score"]:
+            db.execute(
+                "UPDATE matches SET score = ?, updated_at = ? WHERE id = ?",
+                (score, report["updated_at"], item["match_id"]),
+            )
+
+
 def suggest_for_item(db, item, window_hours):
     reports = db.execute(
         """SELECT * FROM lost_reports

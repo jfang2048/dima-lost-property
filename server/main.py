@@ -28,6 +28,7 @@ from .db import (
 from .matching import (
     insert_suggestion,
     match_score,
+    rescore_suggestions,
     suggest_for_item,
     suggest_for_report,
 )
@@ -38,6 +39,7 @@ from .models import (
     Login,
     LostReportInput,
     MatchInput,
+    ReportCorrection,
     item_view,
     report_view,
 )
@@ -206,6 +208,28 @@ def create_app(settings=None, email=None):
             )
             result["timeline"] = case_timeline(db, report_id)
             return result
+
+    @app.patch("/reports/{report_id}")
+    def correct_report(report_id: str, payload: ReportCorrection, user: Passenger):
+        with connection(app.state.settings, write=True) as db:
+            current = readable_report(db, report_id, user)
+            if current["status"] != "open":
+                raise HTTPException(409, "Only open cases can be edited.")
+            db.execute(
+                """UPDATE lost_reports SET description = ?, updated_at = ?,
+                    private_distinguishing_details = COALESCE(?, private_distinguishing_details)
+                WHERE id = ?""",
+                (
+                    payload.description,
+                    utc_text(),
+                    payload.private_distinguishing_details,
+                    report_id,
+                ),
+            )
+            updated = readable_report(db, report_id, user)
+            if current["description"] != updated["description"]:
+                rescore_suggestions(db, updated, app.state.settings.match_window_hours)
+            return report_view(updated)
 
     @app.get("/items")
     def inventory(

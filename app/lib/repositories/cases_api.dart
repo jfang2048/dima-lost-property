@@ -124,10 +124,9 @@ class CasesApi {
     String status = '',
   }) async =>
       (await _get('/reports', token, {
-                if (query.isNotEmpty) 'q': query,
-                if (status.isNotEmpty) 'status': status,
-              })
-              as List)
+            if (query.isNotEmpty) 'q': query,
+            if (status.isNotEmpty) 'status': status,
+          }) as List)
           .map((item) => LostReport.fromJson(item as Json))
           .toList(growable: false);
 
@@ -136,6 +135,17 @@ class CasesApi {
 
   Future<void> addReport(String token, LossDraft draft) async {
     await _post('/reports', token: token, body: draft.toJson());
+  }
+
+  Future<void> correctReport(String token, String id, Json correction) async {
+    await _checked(
+      _client.patch(
+        _uri('/reports/$id'),
+        headers: {..._headers(token), 'Content-Type': 'application/json'},
+        body: jsonEncode(correction),
+      ),
+      token: token,
+    );
   }
 
   Future<List<FoundItem>> items(

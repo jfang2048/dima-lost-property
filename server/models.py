@@ -49,6 +49,11 @@ class LostReportInput(Input):
     occurred_at: Timestamp
 
 
+class ReportCorrection(Input):
+    description: Description
+    private_distinguishing_details: Description | None = None
+
+
 class FoundItemInput(Input):
     category: Category
     description: OptionalDescription = ""

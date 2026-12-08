@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dima_lost_property/main.dart';
 import 'package:dima_lost_property/providers/case_state.dart';
 import 'package:dima_lost_property/repositories/photos.dart';
+import 'package:dima_lost_property/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,6 +119,7 @@ void main() {
     'native app sends a loss through physical return using live HTTP',
     (tester) async {
       final run = DateTime.now().microsecondsSinceEpoch;
+      final draft = 'Green backpack $run';
       final loss = 'Green backpack with silver zip $run';
       final findDescription = '$loss found under seat';
       await tester.pumpWidget(
@@ -135,12 +137,30 @@ void main() {
       await login(tester, 'passenger');
       expect(find.text('Inventory'), findsNothing);
       await choose(tester, 'category', 'Bag');
-      await enter(tester, 'description', loss);
+      await enter(tester, 'description', draft);
       await enter(tester, 'details', privateDetails);
       FocusManager.instance.primaryFocus?.unfocus();
       await settle(tester);
       await choose(tester, 'journey', journey);
       await button(tester, 'Submit report');
+      await tap(tester, find.text(draft));
+      final referenceField = find.ancestor(
+        of: find.text('Case reference'),
+        matching: find.byType(RecordDetail),
+      );
+      await makeVisible(tester, referenceField);
+      final reference = tester.widget<RecordDetail>(referenceField).value;
+      await tap(tester, find.text('Edit report details'));
+      final correction = find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextFormField),
+          )
+          .first;
+      await tester.enterText(correction, loss);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester);
+      await button(tester, 'Save changes');
       expect(find.text(loss), findsOneWidget);
       await logout(tester);
 
@@ -159,6 +179,10 @@ void main() {
       await logout(tester);
 
       await login(tester, 'operator');
+      final search = find.widgetWithText(TextField, 'Search cases');
+      await tester.enterText(search, reference);
+      await tap(tester, find.byTooltip('Search'));
+      expect(find.text('1 candidate to review'), findsOneWidget);
       await tap(tester, find.text(loss));
       expect(find.text(privateDetails), findsOneWidget);
       await tap(tester, find.text(findDescription));
@@ -179,6 +203,7 @@ void main() {
       await tap(tester, tab);
       await tap(tester, find.text(loss));
       expect(find.text('Closed'), findsWidgets);
+      expect(find.text('Edit report details'), findsNothing);
       await makeVisible(tester, find.text(instructions));
       expect(find.text(instructions), findsOneWidget);
       await makeVisible(tester, find.text('Case closed'));
