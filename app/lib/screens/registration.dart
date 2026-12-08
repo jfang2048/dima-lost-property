@@ -77,6 +77,16 @@ class _RegistrationState extends ConsumerState<Registration> {
     await ref.read(photoSelectionProvider.notifier).choose(source);
   }
 
+  Future<void> _findJourney(List<Journey> journeys) async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (context) => _JourneyFinder(journeys: journeys),
+    );
+    if (selected != null && mounted) {
+      setState(() => _journey = selected);
+    }
+  }
+
   Future<void> _save() async {
     final valid = _form.currentState!.validate();
     final photo = widget.staff ? ref.read(photoSelectionProvider).value : null;
@@ -219,6 +229,16 @@ class _RegistrationState extends ConsumerState<Registration> {
                       : (value) => setState(() => _journey = value),
                   validator: requiredField,
                 ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: busy || journeyList.isEmpty
+                        ? null
+                        : () => _findJourney(journeyList),
+                    icon: const Icon(Icons.search),
+                    label: const Text('Find by line or station'),
+                  ),
+                ),
                 if (transit != null && transit.journeyIds.contains(_journey))
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -359,6 +379,87 @@ class _RegistrationState extends ConsumerState<Registration> {
                   ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _JourneyFinder extends StatefulWidget {
+  const _JourneyFinder({required this.journeys});
+
+  final List<Journey> journeys;
+
+  @override
+  State<_JourneyFinder> createState() => _JourneyFinderState();
+}
+
+class _JourneyFinderState extends State<_JourneyFinder> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final results = <Widget>[];
+    for (final journey in widget.journeys) {
+      final stationMatches = _query.isEmpty
+          ? ''
+          : journey.stations
+                .where((station) => station.toLowerCase().contains(_query))
+                .take(3)
+                .join(' · ');
+      if (!journey.name.toLowerCase().contains(_query) &&
+          stationMatches.isEmpty) {
+        continue;
+      }
+      results.add(
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(journey.name),
+          subtitle: stationMatches.isEmpty ? null : Text(stationMatches),
+          onTap: () => Navigator.pop(context, journey.id),
+        ),
+      );
+    }
+    return Dialog(
+      child: SizedBox(
+        width: 440,
+        height: 420,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      decoration: formField('Line or station'),
+                      onChanged: (value) =>
+                          setState(() => _query = value.trim().toLowerCase()),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                    tooltip: 'Close journey finder',
+                  ),
+                ],
+              ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'Station lists describe representative routes.',
+                      ),
+                    ),
+                    if (results.isEmpty) const Text('No matching journeys'),
+                    ...results,
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
