@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/records.dart';
@@ -408,6 +409,13 @@ class ReportDetail extends ConsumerWidget {
   final String id;
   final bool operator;
 
+  Future<void> _copy(BuildContext context, String label, String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$label copied')));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = reportProvider(id);
@@ -455,8 +463,31 @@ class ReportDetail extends ConsumerWidget {
             label: 'Approximate loss time',
             value: localTime(context, report.occurredAt),
           ),
-          if (report.collectionInstructions case final instructions?)
+          Row(
+            children: [
+              Expanded(
+                child: RecordDetail(label: 'Case reference', value: report.id),
+              ),
+              IconButton(
+                tooltip: 'Copy case reference',
+                onPressed: () => _copy(context, 'Case reference', report.id),
+                icon: const Icon(Icons.copy_outlined),
+              ),
+            ],
+          ),
+          if (report.collectionInstructions case final instructions?) ...[
             RecordDetail(label: 'Collection instructions', value: instructions),
+            if (!operator && report.status == 'ready_for_return')
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      _copy(context, 'Collection instructions', instructions),
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Copy collection instructions'),
+                ),
+              ),
+          ],
           if (operator) ...[
             if (report.passengerEmail case final email?)
               RecordDetail(label: 'Passenger email', value: email),

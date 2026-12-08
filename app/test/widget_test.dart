@@ -9,6 +9,7 @@ import 'package:dima_lost_property/repositories/local_preferences.dart';
 import 'package:dima_lost_property/repositories/photos.dart';
 import 'package:dima_lost_property/widgets/common.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -182,6 +183,39 @@ Future<void> mount(
 }
 
 void main() {
+  testWidgets(
+    'a passenger can copy their case reference and pickup instructions',
+    (tester) async {
+      final copied = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add(call.arguments['text'] as String);
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await mount(tester, 'passenger');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('My cases'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Green backpack'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Copy case reference'));
+      await tester.pumpAndSettle();
+      expect(find.text('Case reference copied'), findsOneWidget);
+
+      final pickup = find.text('Copy collection instructions');
+      await tester.ensureVisible(pickup);
+      await tester.tap(pickup);
+      await tester.pumpAndSettle();
+      expect(copied, ['case-001', 'Collect at Milano Centrale.']);
+    },
+  );
+
   testWidgets('case tab loads on first visit and refreshes on return', (
     tester,
   ) async {
